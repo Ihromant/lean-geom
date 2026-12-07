@@ -6,14 +6,6 @@ import LeanGeom.Data.FixBS.Scan
 import LeanGeom.Data.FixBS.Order
 import LeanGeom.Data.FixBS.Choices
 
-import LeanGeom.Data.FixBS.Basic
-import LeanGeom.Data.FixBS.Mask
-import LeanGeom.Data.FixBS.Shift
-import LeanGeom.Data.FixBS.Card
-import LeanGeom.Data.FixBS.Scan
-import LeanGeom.Data.FixBS.Order
-import LeanGeom.Data.FixBS.Choices
-
 /-!
 # Fixed-Size Bitsets (`FixBS`)
 
