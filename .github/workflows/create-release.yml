@@ -8,6 +8,9 @@ on:
     paths:
       - 'lean-toolchain'
 
+permissions:
+  contents: write
+
 jobs:
   lean-release-tag:
     name: Add Lean release tag
