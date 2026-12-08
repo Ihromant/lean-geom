@@ -5,9 +5,10 @@ import LeanGeom.Liner.Axioms.Balanced
 import LeanGeom.Liner.Axioms.Projective
 import LeanGeom.Liner.Axioms.Proclus
 import LeanGeom.Liner.Axioms.Affine
+import LeanGeom.Liner.Axioms.Injective
 
 /-!
-# Regularity and Parallelity Axioms (Chapter 3, §3.1–3.7)
+# Regularity and Parallelity Axioms (Chapter 3, §3.1–3.8)
 
 Barrel module re-exporting `LeanGeom.Liner.Axioms.*`.
 All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
@@ -142,4 +143,9 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
 - `isPlayfair_and_isPlaneLiner_iff` (Prop 3.7.5)
 - `Axiom3Regular (X)`, `isKRegular_three_iff_axiom3Regular`,
   `isPlayfair_iff_firstOrder` (Prop 3.7.6)
+
+## `Injective` (§3.8)
+- `exists_not_mem_finset_lines`, `exists_point_on_line_avoiding_finset`
+- `exists_injective_subliner_of_isLong_aleph0_plane` (Thm 3.8.11)
+- `Question_3_8_16`, `Question_3_8_17`
 -/
