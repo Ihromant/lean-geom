@@ -49,6 +49,10 @@ Except for `class Liner`, all declarations live in `namespace Liner` with `{X : 
 - `IsLineBijection`, `IsTrivialBijection`, `InLineBijectionMonoid`, `inLineBijectionMonoid_inv`
 - `structure LinerObj` (`carrier`, `[str : Liner carrier]`); `instCategoryLinerObj`
 - `IsRigid (X) : Prop` (Def 1.7.1)
+- `LinerEquiv.symm`, `injective`, `surjective`, `apply_symm_apply`, `image_symm_image`,
+  `forall_pt`, `exists_pt`, `forall_set`, `exists_set`, `mem_line_iff`, `image_line`,
+  `image_lineUnion`, `isFlat_image_iff`, `isLine_image_iff`, `inter_line_eq_empty_iff`,
+  `inter_line_nonempty_iff`
 
 ## `Exchange` (§2.1)
 - `HasExchange (X) : Prop`; `flatHull_insert_eq_of_exchange (hX) (A) (x y) (hy) (hyA)` (Ex 2.1.3)
@@ -76,6 +80,7 @@ Except for `class Liner`, all declarations live in `namespace Liner` with `{X : 
 - `isKRanked_two` (Ex 2.3.4); `isRanked_iff_hasExchange` (Cor 2.3.6)
 - `isPlane_iff_exists_triple (h3) (P)`, `plane_eq_flatHull_triple (h3)` (Prop 2.3.7)
 - `isKRanked_three_iff_planes` (Ex 2.3.8)
+- `LinerEquiv.rank_image`, `LinerEquiv.isPlane_image_iff`
 
 ## `RelRank` (§2.4)
 - `relRank (B A : Set X) : Cardinal.{u}`; `abbrev codim := relRank`

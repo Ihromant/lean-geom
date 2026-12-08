@@ -1016,4 +1016,14 @@ theorem isKRanked_three_iff_planes :
       have hBeq := hplanes B ⟨hB, hB3⟩ x (hAB hxA) y (hAB hyA) hxy z (hAB hzA) hzxy
       exact hAeq.trans hBeq.symm
 
+lemma LinerEquiv.rank_image {Y : Type u} [Liner Y] (e : LinerEquiv X Y) (A : Set X) :
+    rank (e '' A) = rank A := by
+  unfold rank; congr 1; ext κ; simp only [mem_ofPred_eq]
+  rw [e.exists_set]
+  simp only [← image_flatHull e, Set.image_subset_image_iff e.injective,
+    Cardinal.mk_image_eq (f := e) e.injective]
+
+lemma LinerEquiv.isPlane_image_iff {Y : Type u} [Liner Y] (e : LinerEquiv X Y) (P : Set X) :
+    IsPlane (e '' P) ↔ IsPlane P := by
+  simp only [IsPlane, e.isFlat_image_iff, e.rank_image]
 end Liner
