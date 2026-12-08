@@ -22,7 +22,7 @@ universe u
 
 namespace Liner
 
-/-! ### Example 3.1.7 & Exercise 3.6.9 (`z13Liner`) -/
+/-! ### Example 3.1.7 & Exercise 3.6.10 (`z13Liner`) -/
 
 /-- The unique third point on the line through `a ≠ b` in the 13-element liner of Example 3.1.7. -/
 def z13Third (a b : Fin 13) : Fin 13 :=

@@ -4,10 +4,10 @@ import Mathlib.Tactic.TFAE
 /-!
 # Proaffine and Proclus Liners (§3.6)
 
-Characterization of Proclus liners (`proclus_tfae`, Theorem 3.6.1, with Claims 3.6.2–3.6.6),
-first-order axiomatization (`isProclus_iff_firstOrder`, Proposition 3.6.7),
-the Proclus Postulate (`proclus_postulate`, Proposition 3.6.10), and equicardinality of
-coplanar disjoint lines (`mk_eq_of_disjoint_of_rank_union_le_three`, Corollary 3.6.11).
+Characterization of Proclus liners (`proclus_tfae`, Theorem 3.6.1, with Claims 3.6.2–3.6.7),
+first-order axiomatization (`isProclus_iff_firstOrder`, Proposition 3.6.8),
+the Proclus Postulate (`proclus_postulate`, Proposition 3.6.11), and equicardinality of
+coplanar disjoint lines (`mk_eq_of_disjoint_of_rank_union_le_three`, Corollary 3.6.12).
 -/
 
 open Set Cardinal

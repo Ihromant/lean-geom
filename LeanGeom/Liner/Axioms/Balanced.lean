@@ -718,7 +718,9 @@ lemma exists_point_outside_concurrent_lines {κ : Cardinal.{u}} (hPar : IsKParal
 theorem isKBalanced_two_and_three_of_isKParallel_finite {κ : Cardinal.{u}}
     (hPar : IsKParallel X κ) (hfin : κ < ℵ₀) (hcond : 0 < κ ∨ IsLong X 3) :
     ∃ μ : Cardinal.{u}, IsKBalancedWith X 2 μ ∧
-      IsKBalancedWith X 3 (1 + (κ + μ) * (cardSubOne μ)) := by
+      IsKBalancedWith X 3 (1 + (κ + μ) * (cardSubOne μ)) ∧
+      ((3 : Cardinal.{u}) ≤ rank (Set.univ : Set X) →
+        ∀ k m : ℕ, μ = k → κ = m → k ∣ (m - 1) * m) := by
   have hconc_eq : ∀ {Λ Λ' : Set X}, Concurrent Λ Λ' → #Λ = #Λ' := by
     intro Λ Λ' hconc
     rcases exists_point_outside_concurrent_lines hPar hcond hconc with ⟨z, hzP, hzΛ, hzΛ'⟩
@@ -733,7 +735,12 @@ theorem isKBalanced_two_and_three_of_isKParallel_finite {κ : Cardinal.{u}}
       (Subset.trans subset_union_right (subset_flatHull _)) z ⟨hzP, hzΛ'⟩] at h2
     exact cardinal_add_left_cancel (h1.symm.trans h2) (Or.inl hfin)
   rcases isKBalanced_two_of_concurrent_eq hconc_eq with ⟨μ, h2⟩
-  exact ⟨μ, h2, isKBalancedWith_three_of_isKBalancedWith_two_and_isKParallel h2 hPar⟩
+  have h3 := isKBalancedWith_three_of_isKBalancedWith_two_and_isKParallel h2 hPar
+  refine ⟨μ, h2, h3, fun hrank3 k m hμk hκm => ?_⟩
+  have hν : 1 + (κ + μ) * cardSubOne μ = ((1 + (m + k) * (k - 1) : ℕ) : Cardinal.{u}) := by
+    rw [hμk, hκm, cardSubOne_nat]; push_cast; rfl
+  exact ((balanced2_balanced3_structure hrank3 h2 h3).2.2
+    (hν ▸ Cardinal.natCast_lt_aleph0) k (1 + (m + k) * (k - 1)) hμk hν (m + k) m rfl rfl).2
 
 /-- Corollary 3.3.11: For a `3`-long finite liner `X` of rank `≥ 3`, the three conditions are
     equivalent. -/
@@ -752,7 +759,7 @@ theorem finite_threeLong_parallel_iff_balanced23 [Finite X]
       have : Finite (Set X) := inferInstance
       exact Cardinal.lt_aleph0_of_finite (parallelLines P L x)
     rcases isKBalanced_two_and_three_of_isKParallel_finite hPar hfin (Or.inr h3long) with
-      ⟨μ, h2, h3⟩
+      ⟨μ, h2, h3, _⟩
     exact ⟨⟨μ, h2⟩, ⟨1 + (κ + μ) * (cardSubOne μ), h3⟩⟩
   have h23 : (IsKBalanced X 2 ∧ IsKBalanced X 3) →
       ∃ μ ν : Cardinal.{u}, IsKBalancedWith X 2 μ ∧ IsKBalancedWith X 3 ν ∧

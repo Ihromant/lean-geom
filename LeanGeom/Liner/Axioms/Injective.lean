@@ -93,7 +93,7 @@ private noncomputable def pairF (n : ℕ) : ℕ × ℕ :=
 private lemma pairF_omega {i j k : ℕ} (hij : i < j) :
     pairF (2 ^ i * 3 ^ j * (6 * k + 1)) = (i, j) := by
   have h : inOmega (2 ^ i * 3 ^ j * (6 * k + 1)) := ⟨i, j, k, hij, rfl⟩
-  simp only [pairF, if_pos h, v2_omega, v3_omega]
+  simp only [pairF, ite_eq_left h, v2_omega, v3_omega]
 
 private lemma lt_three_pow (j : ℕ) : j < 3 ^ j := by
   induction j with
@@ -243,7 +243,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
     intro n hn
     have heq := hy_eq n
     dsimp only [step] at heq
-    rw [dif_neg hn, hYlt_eq n] at heq
+    rw [dite_eq_right hn, hYlt_eq n] at heq
     rw [heq]
     exact Classical.choose_spec (exists_not_mem_finset_lines hInf hPlane (Ylt n))
   have hcond2 : ∀ {n : ℕ}, inOmega n →
@@ -256,11 +256,11 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
     intro n hn hne hcard
     have heq := hy_eq n
     dsimp only [step] at heq
-    rw [dif_pos hn, hYlt_eq n] at heq
+    rw [dite_eq_left hn, hYlt_eq n] at heq
     have hc : y (pairF n).1 ≠ y (pairF n).2 ∧
         (((Ylt n).filter (fun w => w ∈ line (y (pairF n).1) (y (pairF n).2))).card :
           Cardinal.{u}) < lam := ⟨hne, hcard⟩
-    rw [dif_pos hc] at heq
+    rw [dite_eq_left hc] at heq
     rw [heq]
     exact Classical.choose_spec (exists_point_on_line_avoiding_finset hInf hc.1 (Ylt n))
   have hcond3 : ∀ {n : ℕ}, inOmega n →
@@ -271,7 +271,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
     intro n hn hnot
     have heq := hy_eq n
     dsimp only [step] at heq
-    rw [dif_pos hn, hYlt_eq n, dif_neg hnot] at heq
+    rw [dite_eq_left hn, hYlt_eq n, dite_eq_right hnot] at heq
     exact heq
   -- Key property: if `y n ≠ y 0` and `n > 0` (or `y n ∉ Ylt n`), then `y n ∉ Ylt n`
   have hy_not_mem_Ylt : ∀ {n : ℕ}, y n ≠ y 0 → y n ∉ Ylt n := by
@@ -288,7 +288,8 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
     rcases lt_or_gt_of_ne hkm with hlt | hgt
     · exact hy_not_mem_Ylt hm0 (hmem_Ylt.mpr ⟨k, hlt, heq⟩)
     · exact hy_not_mem_Ylt hk0 (hmem_Ylt.mpr ⟨m, hgt, heq.symm⟩)
-  -- If `y n ∈ line a b` with `a, b ∈ Ylt n`, `a ≠ b`, and `y n ≠ y 0`, then `n ∈ Ω` and `(2_n)` holds
+  -- If `y n ∈ line a b` with `a, b ∈ Ylt n`, `a ≠ b`, and `y n ≠ y 0`,
+  -- then `n ∈ Ω` and `(2_n)` holds
   have hy_on_line_prev : ∀ {n : ℕ} {a b : X}, a ∈ Ylt n → b ∈ Ylt n → a ≠ b →
       y n ∈ line a b → y n ≠ y 0 →
       inOmega n ∧ line a b = line (y (pairF n).1) (y (pairF n).2) ∧
@@ -309,6 +310,16 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
     · exact (hne0 (hcond3 hn hc)).elim
   -- Define `Y = Set.range y`
   let Y : Set X := Set.range y
+  have hY_finset_bound : ∀ F : Finset X, (∀ z ∈ F, z ∈ Y) → ∃ s : ℕ, F ⊆ Ylt s := by
+    intro F hFY
+    induction F using Finset.induction_on with
+    | empty => exact ⟨0, Finset.empty_subset _⟩
+    | insert c t _ ih =>
+      rcases ih (fun z hz => hFY z (Finset.mem_insert_of_mem hz)) with ⟨m, hm⟩
+      rcases hFY c (Finset.mem_insert_self _ _) with ⟨k, hk⟩
+      refine ⟨max m (k + 1), Finset.insert_subset (hmem_Ylt.mpr ⟨k, by omega, hk⟩) fun z hz => ?_⟩
+      rcases hmem_Ylt.mp (hm hz) with ⟨r, hr, rfl⟩
+      exact hmem_Ylt.mpr ⟨r, by omega, rfl⟩
   -- `#Y = ℵ₀`
   have hY_card : #Y = ℵ₀ := by
     apply le_antisymm
@@ -379,18 +390,30 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
         exact show a₂.1 ∈ line b₁.1 b₂.1 from hline_eq ▸ refl_right a₁.1 a₂.1
       exact hAB (hA.eq_of_mem_two hB ha₁A ha₂A ha₁B ha₂B ha₁₂)
     -- All 6 intersection points are pairwise distinct
-    have hne_12_13 : p12 ≠ p13 := fun h => not_mem_of_inter_eq_empty h123 ⟨hp12_1, hp12_2⟩ (h ▸ hp13_3)
-    have hne_12_14 : p12 ≠ p14 := fun h => not_mem_of_inter_eq_empty h124 ⟨hp12_1, hp12_2⟩ (h ▸ hp14_4)
-    have hne_12_23 : p12 ≠ p23 := fun h => not_mem_of_inter_eq_empty h123 ⟨hp12_1, hp12_2⟩ (h ▸ hp23_3)
-    have hne_12_24 : p12 ≠ p24 := fun h => not_mem_of_inter_eq_empty h124 ⟨hp12_1, hp12_2⟩ (h ▸ hp24_4)
-    have hne_13_14 : p13 ≠ p14 := fun h => not_mem_of_inter_eq_empty h134 ⟨hp13_1, hp13_3⟩ (h ▸ hp14_4)
-    have hne_13_23 : p13 ≠ p23 := fun h => not_mem_of_inter_eq_empty h123 ⟨hp13_1, h ▸ hp23_2⟩ hp13_3
-    have hne_13_34 : p13 ≠ p34 := fun h => not_mem_of_inter_eq_empty h134 ⟨hp13_1, hp13_3⟩ (h ▸ hp34_4)
-    have hne_14_24 : p14 ≠ p24 := fun h => not_mem_of_inter_eq_empty h124 ⟨hp14_1, h ▸ hp24_2⟩ hp14_4
-    have hne_14_34 : p14 ≠ p34 := fun h => not_mem_of_inter_eq_empty h134 ⟨hp14_1, h ▸ hp34_3⟩ hp14_4
-    have hne_23_24 : p23 ≠ p24 := fun h => not_mem_of_inter_eq_empty h234 ⟨hp23_2, hp23_3⟩ (h ▸ hp24_4)
-    have hne_23_34 : p23 ≠ p34 := fun h => not_mem_of_inter_eq_empty h234 ⟨hp23_2, hp23_3⟩ (h ▸ hp34_4)
-    have hne_24_34 : p24 ≠ p34 := fun h => not_mem_of_inter_eq_empty h234 ⟨hp24_2, h ▸ hp34_3⟩ hp24_4
+    have hne_12_13 : p12 ≠ p13 :=
+      fun h => not_mem_of_inter_eq_empty h123 ⟨hp12_1, hp12_2⟩ (h ▸ hp13_3)
+    have hne_12_14 : p12 ≠ p14 :=
+      fun h => not_mem_of_inter_eq_empty h124 ⟨hp12_1, hp12_2⟩ (h ▸ hp14_4)
+    have hne_12_23 : p12 ≠ p23 :=
+      fun h => not_mem_of_inter_eq_empty h123 ⟨hp12_1, hp12_2⟩ (h ▸ hp23_3)
+    have hne_12_24 : p12 ≠ p24 :=
+      fun h => not_mem_of_inter_eq_empty h124 ⟨hp12_1, hp12_2⟩ (h ▸ hp24_4)
+    have hne_13_14 : p13 ≠ p14 :=
+      fun h => not_mem_of_inter_eq_empty h134 ⟨hp13_1, hp13_3⟩ (h ▸ hp14_4)
+    have hne_13_23 : p13 ≠ p23 :=
+      fun h => not_mem_of_inter_eq_empty h123 ⟨hp13_1, h ▸ hp23_2⟩ hp13_3
+    have hne_13_34 : p13 ≠ p34 :=
+      fun h => not_mem_of_inter_eq_empty h134 ⟨hp13_1, hp13_3⟩ (h ▸ hp34_4)
+    have hne_14_24 : p14 ≠ p24 :=
+      fun h => not_mem_of_inter_eq_empty h124 ⟨hp14_1, h ▸ hp24_2⟩ hp14_4
+    have hne_14_34 : p14 ≠ p34 :=
+      fun h => not_mem_of_inter_eq_empty h134 ⟨hp14_1, h ▸ hp34_3⟩ hp14_4
+    have hne_23_24 : p23 ≠ p24 :=
+      fun h => not_mem_of_inter_eq_empty h234 ⟨hp23_2, hp23_3⟩ (h ▸ hp24_4)
+    have hne_23_34 : p23 ≠ p34 :=
+      fun h => not_mem_of_inter_eq_empty h234 ⟨hp23_2, hp23_3⟩ (h ▸ hp34_4)
+    have hne_24_34 : p24 ≠ p34 :=
+      fun h => not_mem_of_inter_eq_empty h234 ⟨hp24_2, h ▸ hp34_3⟩ hp24_4
     have hidx_ne : ∀ {a b : Y}, a ≠ b → idx a ≠ idx b := fun {a b} hab h =>
       hab (Subtype.ext ((hidx_spec a).symm.trans (h ▸ hidx_spec b)))
     let M := max (max (idx p12) (idx p13))
@@ -463,21 +486,11 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
           let Sf : Finset X := hSfin.toFinset
           have hSf_sub : ∀ z ∈ Sf, z ∈ Y ∧ z ∈ line a.1 b.1 := fun z hz =>
             hSsub (hSfin.mem_toFinset.mp hz)
-          have hex_bound : ∀ F : Finset X, (∀ z ∈ F, z ∈ Y) → ∃ M : ℕ, F ⊆ Ylt (M + 1) := by
-            intro F hFY
-            induction F using Finset.induction_on with
-            | empty => exact ⟨0, Finset.empty_subset _⟩
-            | insert c s _ ih =>
-              rcases ih (fun z hz => hFY z (Finset.mem_insert_of_mem hz)) with ⟨M, hM⟩
-              rcases hFY c (Finset.mem_insert_self _ _) with ⟨k, hk⟩
-              refine ⟨max M k, Finset.insert_subset ?_ (Finset.Subset.trans hM ?_)⟩
-              · exact hmem_Ylt.mpr ⟨k, by omega, hk⟩
-              · intro z hz
-                rcases hmem_Ylt.mp hz with ⟨r, hr, rfl⟩
-                exact hmem_Ylt.mpr ⟨r, by omega, rfl⟩
-          rcases hex_bound Sf (fun z hz => (hSf_sub z hz).1) with ⟨M, hM⟩
+          rcases hY_finset_bound Sf (fun z hz => (hSf_sub z hz).1) with ⟨M, hM⟩
           have hSf_flt : Sf ⊆ (Ylt (M + 1)).filter (fun w => w ∈ line a.1 b.1) := fun z hz =>
-            Finset.mem_filter.mpr ⟨hM hz, (hSf_sub z hz).2⟩
+            Finset.mem_filter.mpr ⟨by
+              rcases hmem_Ylt.mp (hM hz) with ⟨r, hr, rfl⟩
+              exact hmem_Ylt.mpr ⟨r, by omega, rfl⟩, (hSf_sub z hz).2⟩
           have hSf_card : Sf.card = l + 1 := by
             have h1 : (Sf.card : Cardinal.{u}) = ((l + 1 : ℕ) : Cardinal.{u}) := by
               rw [← Cardinal.mk_coe_finset, ← hScard]
@@ -487,7 +500,8 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
           omega
         exact not_lt_of_ge hsub_le (hl ▸ hgt)
       let m := Nat.find hex_m
-      have hm_gt : l < ((Ylt (m + 1)).filter (fun w => w ∈ line a.1 b.1)).card := Nat.find_spec hex_m
+      have hm_gt : l < ((Ylt (m + 1)).filter (fun w => w ∈ line a.1 b.1)).card :=
+        Nat.find_spec hex_m
       have hm_prev : ((Ylt m).filter (fun w => w ∈ line a.1 b.1)).card ≤ l := by
         cases hm : m with
         | zero => simp [Ylt]
@@ -498,7 +512,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
         by_contra hnot
         have hflt : (Ylt (m + 1)).filter (fun w => w ∈ line a.1 b.1) =
             (Ylt m).filter (fun w => w ∈ line a.1 b.1) := by
-          rw [hYlt_succ, Finset.filter_insert, if_neg hnot]
+          rw [hYlt_succ, Finset.filter_insert, ite_eq_right hnot]
         rw [hflt] at hm_gt; omega
       have hym_not_prev : y m ∉ Ylt m := by
         intro hmem
@@ -509,7 +523,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
       have hprev_eq : ((Ylt m).filter (fun w => w ∈ line a.1 b.1)).card = l := by
         have hle1 : ((Ylt (m + 1)).filter (fun w => w ∈ line a.1 b.1)).card ≤
             ((Ylt m).filter (fun w => w ∈ line a.1 b.1)).card + 1 := by
-          rw [hYlt_succ, Finset.filter_insert, if_pos hym_in]
+          rw [hYlt_succ, Finset.filter_insert, ite_eq_left hym_in]
           exact Finset.card_insert_le _ _
         omega
       have hl3 : 3 ≤ l := by exact_mod_cast (hl ▸ h3)
@@ -534,21 +548,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
       have hfin : (Y ∩ line a.1 b.1).Finite :=
         Cardinal.lt_aleph0_iff_set_finite.mp (lt_of_lt_of_le hlt hle)
       let Lf : Finset X := hfin.toFinset
-      have hex_s : ∃ s : ℕ, Lf ⊆ Ylt s := by
-        have hbound : ∀ F : Finset X, (∀ z ∈ F, z ∈ Y) → ∃ s : ℕ, F ⊆ Ylt s := by
-          intro F hFY
-          induction F using Finset.induction_on with
-          | empty => exact ⟨0, Finset.empty_subset _⟩
-          | insert c s _ ih =>
-            rcases ih (fun z hz => hFY z (Finset.mem_insert_of_mem hz)) with ⟨m, hm⟩
-            rcases hFY c (Finset.mem_insert_self _ _) with ⟨k, hk⟩
-            refine ⟨max m (k + 1), Finset.insert_subset ?_ (Finset.Subset.trans hm ?_)⟩
-            · exact hmem_Ylt.mpr ⟨k, by omega, hk⟩
-            · intro z hz
-              rcases hmem_Ylt.mp hz with ⟨r, hr, rfl⟩
-              exact hmem_Ylt.mpr ⟨r, by omega, rfl⟩
-        exact hbound Lf (fun z hz => (hfin.mem_toFinset.mp hz).1)
-      rcases hex_s with ⟨s, hs⟩
+      rcases hY_finset_bound Lf (fun z hz => (hfin.mem_toFinset.mp hz).1) with ⟨s, hs⟩
       have ha_lt : a.1 ∈ Ylt s := hs (hfin.mem_toFinset.mpr ⟨a.2, refl_left a.1 b.1⟩)
       have hb_lt : b.1 ∈ Ylt s := hs (hfin.mem_toFinset.mpr ⟨b.2, refl_right a.1 b.1⟩)
       rcases hmem_Ylt.mp ha_lt with ⟨i₀, hi₀s, hi₀⟩
@@ -608,21 +608,12 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
       push Not at hlt_inf
       have hFfin : F.Finite := Cardinal.lt_aleph0_iff_set_finite.mp hlt_inf
       have hex_m : ∃ m : ℕ, ∀ z ∈ F, z.1 ∈ Ylt (m + 1) := by
-        let Ff : Finset Y := hFfin.toFinset
-        have hbound : ∀ G : Finset Y, ∃ m : ℕ, ∀ z ∈ G, z.1 ∈ Ylt (m + 1) := by
-          intro G
-          induction G using Finset.induction_on with
-          | empty => exact ⟨0, fun _ h => (Finset.notMem_empty _ h).elim⟩
-          | insert c s _ ih =>
-            rcases ih with ⟨m, hm⟩
-            rcases c.2 with ⟨k, hk⟩
-            refine ⟨max m k, fun z hz => ?_⟩
-            rcases Finset.mem_insert.mp hz with rfl | hzs
-            · exact hmem_Ylt.mpr ⟨k, by omega, hk⟩
-            · rcases hmem_Ylt.mp (hm z hzs) with ⟨r, hr, hr_eq⟩
-              exact hmem_Ylt.mpr ⟨r, by omega, hr_eq⟩
-        rcases hbound Ff with ⟨m, hm⟩
-        exact ⟨m, fun z hz => hm z (hFfin.mem_toFinset.mpr hz)⟩
+        rcases hY_finset_bound (hFfin.toFinset.image Subtype.val)
+          (by intro z hz; rcases Finset.mem_image.mp hz with ⟨w, _, rfl⟩; exact w.2) with ⟨m, hm⟩
+        refine ⟨m, fun z hz => ?_⟩
+        rcases hmem_Ylt.mp (hm (Finset.mem_image.mpr ⟨z, hFfin.mem_toFinset.mpr hz, rfl⟩)) with
+          ⟨r, hr, hr_eq⟩
+        exact hmem_Ylt.mpr ⟨r, by omega, hr_eq⟩
       let m := Nat.find hex_m
       have hm_sub : ∀ z ∈ F, z.1 ∈ Ylt (m + 1) := Nat.find_spec hex_m
       have hnot_prev : ¬ ∀ z ∈ F, z.1 ∈ Ylt m := by
@@ -714,25 +705,15 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
       push Not at hlt
       rcases exists_set_mk_eq_rank (Set.univ : Set Y) with ⟨B, hBspan, hBmk⟩
       have hBfin : B.Finite := Cardinal.lt_aleph0_iff_set_finite.mp (hBmk.symm ▸ hlt)
-      have hex_s : ∃ s : ℕ, ∀ b ∈ B, b.1 ∈ Ylt (s + 1) := by
-        let Bf : Finset Y := hBfin.toFinset
-        have hbound : ∀ G : Finset Y, ∃ s : ℕ, ∀ b ∈ G, b.1 ∈ Ylt (s + 1) := by
-          intro G
-          induction G using Finset.induction_on with
-          | empty => exact ⟨0, fun _ h => (Finset.notMem_empty _ h).elim⟩
-          | insert c t _ ih =>
-            rcases ih with ⟨s, hs⟩
-            rcases c.2 with ⟨k, hk⟩
-            refine ⟨max s k, fun b hb => ?_⟩
-            rcases Finset.mem_insert.mp hb with rfl | hbt
-            · exact hmem_Ylt.mpr ⟨k, by omega, hk⟩
-            · rcases hmem_Ylt.mp (hs b hbt) with ⟨r, hr, hr_eq⟩
-              exact hmem_Ylt.mpr ⟨r, by omega, hr_eq⟩
-        rcases hbound Bf with ⟨s, hs⟩
-        exact ⟨s, fun b hb => hs b (hBfin.mem_toFinset.mpr hb)⟩
-      rcases hex_s with ⟨s, hsB⟩
+      rcases hY_finset_bound (hBfin.toFinset.image Subtype.val)
+        (by intro z hz; rcases Finset.mem_image.mp hz with ⟨w, _, rfl⟩; exact w.2) with ⟨s, hs⟩
+      have hsB : ∀ b ∈ B, b.1 ∈ Ylt (s + 1) := fun b hb => by
+        rcases hmem_Ylt.mp (hs (Finset.mem_image.mpr ⟨b, hBfin.mem_toFinset.mpr hb, rfl⟩)) with
+          ⟨r, hr, hr_eq⟩
+        exact hmem_Ylt.mpr ⟨r, by omega, hr_eq⟩
       -- Define `H : ℕ → Finset X` with `H n = Ylt (s + 1)` for `n ≤ s`, and for `n > s`:
-      -- `H n = insert (y n) (H (n - 1))` if `n ∈ Ω ∧ y n ≠ y 0 ∧ 2 ≤ (H (n - 1) ∩ line y_i y_j).card`
+      -- `H n = insert (y n) (H (n - 1))`
+      -- if `n ∈ Ω ∧ y n ≠ y 0 ∧ 2 ≤ (H (n - 1) ∩ line y_i y_j).card`
       let H : ℕ → Finset X := fun n =>
         Nat.rec (Ylt (s + 1)) (fun k Hk =>
           if k < s then Ylt (s + 1)
@@ -781,6 +762,19 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
           · exact Finset.insert_subset (hmem_Ylt.mpr ⟨k + 1, by omega, rfl⟩)
               (Finset.Subset.trans ih hsub)
           · exact Finset.Subset.trans ih hsub
+      have hH_down : ∀ {a b : ℕ}, s ≤ a → a ≤ b → ∀ j ≤ a, y j ∈ H b → y j ∈ H a := by
+        intro a b ha hab j hja hjb
+        induction hab with
+        | refl => exact hjb
+        | @step r har ih =>
+          apply ih
+          rw [hH_succ r (le_trans ha har)] at hjb
+          split_ifs at hjb with hc
+          · rcases Finset.mem_insert.mp hjb with heq | hmem
+            · exact (hy_not_mem_Ylt hc.2.1
+                (hmem_Ylt.mpr ⟨j, Nat.lt_succ_of_le (le_trans hja har), heq⟩)).elim
+            · exact hmem
+          · exact hjb
       have hH_mem_omega : ∀ n ≥ s, ∀ z ∈ H n, z ∈ Ylt (s + 1) ∨ ∃ r : ℕ, inOmega r ∧ y r = z := by
         intro n hn
         induction n, hn using Nat.le_induction with
@@ -851,25 +845,6 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
         · -- `n₁ < l < k`: `k ∈ Ω`, `y k ∈ H k ⊆ HU`, contradiction
           have hres := hy_on_line_prev (hmem_Ylt.mpr ⟨n₁, lt_trans hn₁l hlk, rfl⟩)
             (hmem_Ylt.mpr ⟨l, hlk, rfl⟩) hyn₁l_ne (hyk.symm ▸ hw_line) hyk_ne0
-          have hm_lt_k : m < k ∨ k ≤ m := lt_or_ge m k
-          -- Actually `y n₁, y l ∈ H (k - 1)`? Wait: `y n₁, y l ∈ H m`, and `l < k`,
-          -- what if `m ≥ k`? No, `y n₁, y l ∈ H m` means they entered `H` at or before `l`!
-          -- Better: `H r ∩ Ylt (r + 1) = H r`, and any `y j ∈ H m` with `j ≤ r` is in `H r` (if `s ≤ r`)!
-          have hH_down : ∀ {a b : ℕ}, s ≤ a → a ≤ b → ∀ j ≤ a, y j ∈ H b → y j ∈ H a := by
-            intro a b ha hab j hja hjb
-            induction hab with
-            | refl => exact hjb
-            | @step r har ih =>
-              apply ih
-              rw [hH_succ r (le_trans ha har)] at hjb
-              split_ifs at hjb with hc
-              · rcases Finset.mem_insert.mp hjb with heq | hmem
-                · exfalso
-                  have hj_ne0 : y j ≠ y 0 := by rw [heq]; exact hc.2.1
-                  exact hy_inj_ne0 (Nat.ne_of_lt (Nat.lt_succ_of_le (le_trans hja har)))
-                    hj_ne0 hc.2.1 heq
-                · exact hmem
-              · exact hjb
           have hyn₁_prev : y n₁ ∈ H (k - 1) := by
             by_cases hmk : m ≤ k - 1
             · exact hH_mono hms hmk hyn₁
@@ -893,7 +868,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
             obtain ⟨r, hr⟩ : ∃ r, k = r + 1 := ⟨k - 1, by omega⟩
             rw [hr, hH_succ r (by omega)]
             have hr_eq : r = k - 1 := by omega
-            rw [if_pos ⟨hr ▸ hres.1, hr ▸ hyk_ne0, hr ▸ hr_eq ▸ hge2⟩]
+            rw [ite_eq_left ⟨hr ▸ hres.1, hr ▸ hyk_ne0, hr ▸ hr_eq ▸ hge2⟩]
             exact Finset.mem_insert_self _ _
           exact hwHU ⟨k, by omega, hyk ▸ hyk_Hk⟩
         · -- `k < l ≤ m`: by minimality of `m`, `l = m` and `y m ∈ H m \ H (m - 1)`
@@ -904,39 +879,12 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
           have hlm : l = m := by
             by_contra hne
             have hlt_m : l ≤ m - 1 := by omega
-            have hH_down : ∀ {a b : ℕ}, s ≤ a → a ≤ b → ∀ j ≤ a, y j ∈ H b → y j ∈ H a := by
-              intro a b ha hab j hja hjb
-              induction hab with
-              | refl => exact hjb
-              | @step r har ih =>
-                apply ih
-                rw [hH_succ r (le_trans ha har)] at hjb
-                split_ifs at hjb with hc
-                · rcases Finset.mem_insert.mp hjb with heq | hmem
-                  · exact (hy_not_mem_Ylt hc.2.1
-                      (hmem_Ylt.mpr ⟨j, Nat.lt_succ_of_le (le_trans hja har), heq⟩)).elim
-                  · exact hmem
-                · exact hjb
             exact Nat.find_min hex_m (by omega : m - 1 < m) ⟨by omega,
               y n₁, hH_down (by omega) (by omega) n₁ (by omega) hyn₁,
               y l, hH_down (by omega) (by omega) l hlt_m hyl, w, hw_line, hwHU⟩
           have hym_not_prev : y l ∉ H (l - 1) := fun hmem =>
             Nat.find_min hex_m (by omega : l - 1 < m) ⟨by omega,
-              y n₁, (by
-                have hH_down : ∀ {a b : ℕ}, s ≤ a → a ≤ b → ∀ j ≤ a, y j ∈ H b → y j ∈ H a := by
-                  intro a b ha hab j hja hjb
-                  induction hab with
-                  | refl => exact hjb
-                  | @step r har ih =>
-                    apply ih
-                    rw [hH_succ r (le_trans ha har)] at hjb
-                    split_ifs at hjb with hc
-                    · rcases Finset.mem_insert.mp hjb with heq | hmem
-                      · exact (hy_not_mem_Ylt hc.2.1
-                          (hmem_Ylt.mpr ⟨j, Nat.lt_succ_of_le (le_trans hja har), heq⟩)).elim
-                      · exact hmem
-                    · exact hjb
-                exact hH_down (by omega) (by omega) n₁ (by omega) hyn₁),
+              y n₁, (by exact hH_down (by omega) (by omega) n₁ (by omega) hyn₁),
               y l, hmem, w, hw_line, hwHU⟩
           obtain ⟨r, hr⟩ : ∃ r, l = r + 1 := ⟨l - 1, by omega⟩
           have hr_eq : r = l - 1 := by omega
@@ -948,7 +896,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
               2 ≤ ((H r).filter (fun t =>
                 t ∈ line (y (pairF (r + 1)).1) (y (pairF (r + 1)).2))).card := by
             by_contra hnot
-            rw [if_neg hnot, ← hr, hr_eq] at hyl_in
+            rw [ite_eq_right hnot, ← hr, hr_eq] at hyl_in
             exact hym_not_prev hyl_in
           have hyl_on_nk : y l ∈ line (y n₁) (y k) :=
             mem_line_right_of_mem (hyk.symm ▸ hw_line) (fun h =>

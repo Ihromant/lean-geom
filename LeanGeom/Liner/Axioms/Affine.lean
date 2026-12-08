@@ -599,18 +599,6 @@ private lemma cardinal_one_add_subOne_mul_geom_sum {μ : Cardinal.{u}} (hμ : 1 
       _ = μ * μ ^ m := by rw [h1sub]
       _ = μ ^ (m + 1) := (pow_succ' μ m).symm
 
-private lemma isKParallel_one_of_isAffine_isRegular
-    (hAff : IsAffine X) (hReg : IsRegular X) (h3long : IsLong X 3) : IsKParallel X 1 := by
-  have h12 : IsProclus X ↔ IsProaffine X ∧ IsKProregular X 3 := (proclus_tfae (X := X)).out 1 2
-  have hProclus : IsProclus X :=
-    h12.mpr ⟨isProaffine_of_isAffine hAff,
-      isKProregular_of_isKRegular (isRegular_iff_forall_isKRegular.mp hReg 3)⟩
-  have hBolyai : IsBolyai X :=
-    isBolyai_of_isLong_three_and_isHyperaffine h3long (isHyperaffine_of_isAffine hAff)
-  exact (isKParallel_iff_hypo_and_hyper 1).mpr
-    ⟨isProclus_iff_isKHypoparallel_one.mp hProclus,
-     isBolyai_iff_isKHyperparallel_one.mp hBolyai⟩
-
 /-- Corollary 3.7.3: Every 3-long affine regular liner `X` of finite dimension `d ≥ 1`
     is 2-balanced and has cardinality `#X = μ ^ d` where `μ = |X|₂`. -/
 theorem isKBalanced_two_and_mk_eq_pow_dim_of_isLong_three_isAffine_isRegular
@@ -629,7 +617,16 @@ theorem isKBalanced_two_and_mk_eq_pow_dim_of_isLong_three_isAffine_isRegular
       ((isKBalancedWith_two_iff μ).mp h2 _ ⟨a, b, hab, rfl⟩ ▸ h3long _ ⟨a, b, hab, rfl⟩)
   have h1sub : (1 : Cardinal.{u}) + cardSubOne μ = μ := by
     rw [add_comm]; exact cardSubOne_add_one hμ1
-  have hPar1 : IsKParallel X 1 := isKParallel_one_of_isAffine_isRegular hAff hReg h3long
+  have hcard2 : (2 : Cardinal.{u}) < #X := by
+    rw [← Cardinal.mk_univ]
+    calc (2 : Cardinal.{u}) < 3 := by norm_num
+      _ ≤ #(line a b) := h3long _ ⟨a, b, hab, rfl⟩
+      _ ≤ #(Set.univ : Set X) := Cardinal.mk_le_mk_of_subset (subset_univ _)
+  have hPlay12 : IsPlayfair X ↔ IsAffine X ∧ IsKRegular X 3 ∧ IsLong X 3 :=
+    (playfair_tfae (X := X) hcard2).out 1 2
+  have hPar1 : IsKParallel X 1 :=
+    isPlayfair_iff_isKParallel_one.mp <|
+      hPlay12.mpr ⟨hAff, isRegular_iff_forall_isKRegular.mp hReg 3, h3long⟩
   have ⟨hPro, hW⟩ := isProregular_and_isWeaklyRegular_of_isRegular hReg
   have ⟨_, hEx⟩ := isRanked_and_hasExchange_of_isProregular hPro
   have h3rk : IsKRanked X 3 :=
