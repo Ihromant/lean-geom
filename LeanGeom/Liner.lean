@@ -1,6 +1,7 @@
 import LeanGeom.Liner.Foundations
 import LeanGeom.Liner.Axioms
 import LeanGeom.Liner.Playfair
+import LeanGeom.Liner.Modularity
 
 /-!
 # Liner Geometry
