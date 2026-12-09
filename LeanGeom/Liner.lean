@@ -1,5 +1,6 @@
 import LeanGeom.Liner.Foundations
 import LeanGeom.Liner.Axioms
+import LeanGeom.Liner.Playfair
 
 /-!
 # Liner Geometry
@@ -11,4 +12,6 @@ Top-level barrel re-exporting all topic barrels of *Liner Geometry*.
   Relative Rank, Independence, Flat Function Ranks)
 - `LeanGeom.Liner.Axioms` — Chapter 3, §3.1–3.7 (Regularity, Parallelity, Balanced Liners,
   Projective Liners & Subplanes, Proclus, Affine & Playfair Liners)
+- `LeanGeom.Liner.Playfair` — Chapter 4 (Playfair Liners, Steiner & Hall Systems,
+  Commutative Moufang Loops, Counterexamples)
 -/
