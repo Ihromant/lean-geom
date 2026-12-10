@@ -2,20 +2,36 @@
 
 ## 1. Project Architecture (Strict 4-Layer DAG — No Circular Imports)
 1. `LeanGeom/Data/` — Pure computational primitives (e.g., `FixBS`). No geometry dependencies.
-2. `LeanGeom/Liner/` — Abstract liner geometry theory (50-chapter textbook formalization),
+2. `LeanGeom/Liner/` — Core abstract liner geometry theory (50-chapter textbook formalization),
    organized into thematic topic subdirectories and split topic barrels.
+   - Contains definitions, lemmas, propositions, theorems, corollaries, and **only** those
+     exercises that serve as reusable API lemmas for later theory.
+   - **Must not** contain open questions/problems, concrete counterexamples, or standalone
+     model-based exercises (which often reference forward across chapters).
 3. `LeanGeom/Compute/` — Verified bridges and computable checkers connecting `Data/` and `Liner/`.
-4. `LeanGeom/Examples/` & `LeanGeom/Papers/` — Leaf modules for exercises, counterexamples,
-   computer-checked examples, and research results.
+4. Leaf modules (may import any combination of Layers 1–3; never imported by Layers 1–3):
+   - `LeanGeom/Examples/` — Concrete models, counterexamples, and computer-checked examples.
+   - `LeanGeom/Exercises/` — Standalone and example-based textbook exercises.
+   - `LeanGeom/Problems/` — Formalized open questions and conjectures from the textbook
+     (e.g., `Question_3_3_16`, `Problem_3_5_2`, `Question_4_5_6`).
+   - `LeanGeom/Papers/` — Original research results.
 
 ## 2. Split Barrel Files & API Indexes
 - Because the textbook spans 50 chapters, `LeanGeom/Liner/` uses **two-level barrels**:
-  - **Topic barrels** (e.g., `LeanGeom/Liner/Foundations.lean`) group related chapters by topic
-    (not necessarily 1-to-1 with chapters), re-export their submodules in `LeanGeom/Liner/<Topic>/`,
-    and maintain a curated `/-! ... -/` API index with exact signatures, implicit/explicit binders,
-    `@[simp]` annotations, and book numbering (`§1.1`, `Theorem 2.3.5`, etc.).
+  - **Topic barrels** (e.g., `LeanGeom/Liner/Foundations.lean`, `LeanGeom/Liner/Parallelity.lean`)
+    group related chapters by topic (not necessarily 1-to-1 with chapters), re-export their
+    submodules in `LeanGeom/Liner/<Topic>/`, and maintain a curated `/-! ... -/` API index.
   - **Top-level barrel (`LeanGeom/Liner.lean`)** re-exports all topic barrels and holds only a
     compact table of contents mapping each topic barrel to its book chapters/sections.
+- **Full-statement barrel rule (no bare signatures):**
+  - Every entry in a topic barrel's `/-! ... -/` API index MUST include:
+    1. Exact declaration name, explicit/implicit binders, and argument types where non-obvious.
+    2. **Complete return type / mathematical statement** (full `↔` RHS, `∃` / `∃!` body,
+       exact definition body for `def`, and `@[simp]` annotations if any).
+    3. **Full ordered list of conditions for every `List.TFAE` theorem** (so callers know exact
+       1-based indices for `.out i j` without guessing).
+    4. Exact book numbering (`Def 6.1.1`, `Thm 6.5.1`, etc.).
+  - Never abbreviate a theorem to just its name and parameter list.
 - Treat uploaded barrel files as the ground truth for what is already defined and proved.
   Do not invent lemmas or guess argument orders outside the provided API indexes and Mathlib.
 - When a submodule is completed and compiles cleanly, update its topic barrel's `/-! ... -/`
