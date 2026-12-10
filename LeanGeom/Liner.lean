@@ -2,6 +2,7 @@ import LeanGeom.Liner.Foundations
 import LeanGeom.Liner.Axioms
 import LeanGeom.Liner.Playfair
 import LeanGeom.Liner.Modularity
+import LeanGeom.Liner.Parallelity
 
 /-!
 # Liner Geometry
@@ -11,8 +12,12 @@ Top-level barrel re-exporting all topic barrels of *Liner Geometry*.
 ## Topic Barrels
 - `LeanGeom.Liner.Foundations` — Chapters 1–2 (Liners, Flats, Morphisms, Exchange, Rank,
   Relative Rank, Independence, Flat Function Ranks)
-- `LeanGeom.Liner.Axioms` — Chapter 3, §3.1–3.7 (Regularity, Parallelity, Balanced Liners,
-  Projective Liners & Subplanes, Proclus, Affine & Playfair Liners)
+- `LeanGeom.Liner.Axioms` — Chapter 3, §3.1–3.8 (Regularity, Parallelity, Balanced Liners,
+  Projective Liners & Subplanes, Proclus, Affine & Playfair Liners, Injective Liners)
 - `LeanGeom.Liner.Playfair` — Chapter 4 (Playfair Liners, Steiner & Hall Systems,
-  Commutative Moufang Loops, Counterexamples)
+  Commutative Moufang Loops, Regularity)
+- `LeanGeom.Liner.Modularity` — Chapter 5 (Submodularity, Modular & Weakly Modular Liners,
+  Partitions, Doyen–Hubaut Theorems, Regularity)
+- `LeanGeom.Liner.Parallelity` — Chapter 6 (Subparallelity, Parallelity, Modular & Proaffine
+  Parallelity, Triangles, Parallelograms, Boolean & Hyper-Bolyai Liners)
 -/
