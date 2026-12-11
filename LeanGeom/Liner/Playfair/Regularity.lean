@@ -5,7 +5,7 @@ import LeanGeom.Liner.Playfair.Hall
 # Regularity of Playfair Liners (Chapter 4, §4.5)
 
 Formalization of Theorem 4.5.1, Definition 4.5.2, Theorem 4.5.3 (with Claim 4.5.4),
-Exercise 4.5.5, and Question 4.5.6.
+Exercise 4.5.5.
 -/
 
 open Set Cardinal
@@ -951,8 +951,6 @@ theorem isPlayfair_iff_isBiaffine_and_isLong_three (hcard : (2 : Cardinal.{u}) <
   ⟨fun hPlay => ⟨isBiaffine_of_isPlayfair hPlay, isLong_three_of_isPlayfair hPlay hcard⟩,
    fun ⟨hBi, h3⟩ => isPlayfair_of_isBiaffine_and_isLong_three hBi h3⟩
 
-/-! ### Exercise 4.5.5 and Question 4.5.6 -/
-
 /-- **Exercise 4.5.5**: A liner `X` is affine and regular if and only if for every
 `o, x, y, z : X` and `p ∈ flatHull {o, x, y, z} \ flatHull {o, x, y}`, there exists a
 unique `q ∈ line o z` such that `line p q ∩ flatHull {o, x, y} = ∅`. -/
@@ -1198,11 +1196,6 @@ theorem isAffine_and_isRegular_iff_unique_parallel_quad :
       rintro t (rfl | htA)
       · exact mem_lineUnion.mpr ⟨a, ha, t, refl_right a t, refl_right a t⟩
       · exact mem_lineUnion.mpr ⟨t, htA, a, refl_left a b, refl_left t a⟩
-
-/-- **Question 4.5.6**: Is every finite balanced affine liner of rank `4` regular? -/
-def Question_4_5_6 : Prop :=
-  ∀ (X : Type) [Liner X] [Finite X],
-    IsBalanced X → IsAffine X → rank (Set.univ : Set X) = 4 → IsRegular X
 
 end PlayfairRegularity
 

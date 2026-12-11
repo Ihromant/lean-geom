@@ -47,9 +47,9 @@ magma/loop definitions (`Steiner`, `CommMoufang`) take `{M : Type u}` and `op : 
   - `IsSteiner X := IsKBalancedWith X 2 3` (Def 4.2.1); `IsSteiner.isLong_three (hS) : IsLong X 3`
   - `isProaffine_of_isSteiner (hS) : IsProaffine X` (Ex 4.2.2)
   - `isAffine_iff_isInjective_of_isSteiner (hS) : IsAffine X ↔ IsInjective X` (Ex 4.2.3)
-  - `exists_affine_steiner_subliner_of_isLong_aleph0_plane (hInf) (hPlane) :`
-    `∃ Y : Set X, IsAffine Y ∧ IsSteiner Y ∧ #Y = ℵ₀ ∧ rank (Set.univ : Set Y) = ℵ₀`
-    (Cor 4.2.4, `r = ℵ₀`)
+  - `exists_affine_steiner_subliner_of_isLong_aleph0_plane`
+    `(hInf) (hPlane) {r} (hr : r = 3 ∨ r = ℵ₀) :`
+    `∃ Y : Set X, IsAffine Y ∧ IsSteiner Y ∧ #Y = ℵ₀ ∧ rank (Set.univ : Set Y) = r` (Cor 4.2.4)
   - `card_mod_six_of_finite_isSteiner [Finite X] [Nonempty X] (hS) :`
     `∃ n : ℕ, #X = n ∧ (n % 6 = 1 ∨ n % 6 = 3)` (Cor 4.2.5)
   - `steiner_plane_card_seven_or_nine (hS) (h3Reg) {P} (hP : IsPlane P) :`
@@ -132,6 +132,8 @@ magma/loop definitions (`Steiner`, `CommMoufang`) take `{M : Type u}` and `op : 
     `#(subloopGen op {x, y, z}) = 81 ∧ ∀ u v ∈ {x, y, z},`
     `u ≠ v → #(subloopGen op {u, v, [x, y, z]}) = 27`
     (Thm 4.3.14)
+  - `commMoufang_exp3_three_gen_iso (hC₁ hL₁ hM₁ hE₁ hNA₁ hgen₁) (hC₂ hL₂ hM₂ hE₂ hNA₂ hgen₂) :`
+    `#M₁ = 81 ∧ #M₂ = 81 ∧ ∃ φ : M₁ ≃ M₂, ∀ a b : M₁, φ (op₁ a b) = op₂ (φ a) (φ b)` (Cor 4.3.15)
 
 ## `Hall` (§4.4)
 - `IsHall X := IsSteiner X ∧ IsKBalancedWith X 3 9` (Def 4.4.1)
@@ -164,5 +166,4 @@ magma/loop definitions (`Steiner`, `CommMoufang`) take `{M : Type u}` and `op : 
 - `isAffine_and_isRegular_iff_unique_parallel_quad :` (Ex 4.5.5)
   `(IsAffine X ∧ IsRegular X) ↔ ∀ o x y z, ∀ p ∈ flatHull {o, x, y, z} \ flatHull {o, x, y},`
   `∃! q, q ∈ line o z ∧ line p q ∩ flatHull {o, x, y} = ∅`
-- `Question_4_5_6 : Prop` (Question 4.5.6)
 -/

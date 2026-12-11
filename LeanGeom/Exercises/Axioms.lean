@@ -1,5 +1,5 @@
 import LeanGeom.Examples.Axioms
-import Mathlib.Data.Real.Sqrt
+import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Standalone Exercises (Chapter 3)

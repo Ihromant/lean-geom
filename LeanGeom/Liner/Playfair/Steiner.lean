@@ -97,15 +97,82 @@ theorem isAffine_iff_isInjective_of_isSteiner (hS : IsSteiner X) :
     exact isAffine_of_isProaffine_and_isHyperaffine (isProaffine_of_isSteiner hS)
       (isHyperaffine_of_isLong_three_and_isInjective hS.isLong_three hInj)
 
-/-- **Corollary 4.2.4** (`r = ℵ₀` case): Every `ℵ₀`-long plane contains an infinite affine
-Steiner subliner of rank `ℵ₀`. -/
+/-- **Corollary 4.2.4**: For `r ∈ {3, ℵ₀}`, every `ℵ₀`-long plane `X` contains an infinite
+affine Steiner subliner `Y ⊆ X` of cardinality `ℵ₀` and rank `r`. -/
 theorem exists_affine_steiner_subliner_of_isLong_aleph0_plane
-    (hInf : IsLong X ℵ₀) (hPlane : IsPlaneLiner X) :
-    ∃ Y : Set X, IsAffine Y ∧ IsSteiner Y ∧ #Y = ℵ₀ ∧ rank (Set.univ : Set Y) = ℵ₀ := by
+    (hInf : IsLong X ℵ₀) (hPlane : IsPlaneLiner X)
+    {r : Cardinal.{u}} (hr : r = 3 ∨ r = ℵ₀) :
+    ∃ Y : Set X, IsAffine Y ∧ IsSteiner Y ∧ #Y = ℵ₀ ∧ rank (Set.univ : Set Y) = r := by
   rcases exists_injective_subliner_of_isLong_aleph0_plane hInf hPlane (lam := 3)
       le_rfl (Cardinal.natCast_lt_aleph0.le) with
-    ⟨Y, hInj, _, hCard, hRank, hBal2, _⟩
-  exact ⟨Y, (isAffine_iff_isInjective_of_isSteiner hBal2).mpr hInj, hBal2, hCard, hRank⟩
+    ⟨Y, hInj, _, hCard, hRank, hBal2, hBal3⟩
+  rcases hr with rfl | rfl
+  · have h3Y : (3 : Cardinal.{u}) ≤ rank (Set.univ : Set Y) := by
+      rw [hRank]; exact Cardinal.natCast_lt_aleph0.le
+    rcases exists_line_and_point_not_mem_of_three_le_rank isFlat_univ h3Y with
+      ⟨_, ⟨a, b, hab, rfl⟩, _, c, _, hcΛ⟩
+    set P : Set Y := flatHull (insert c (line a b))
+    have hP : IsPlane P := isPlane_flatHull_insert ⟨a, b, hab, rfl⟩ hcΛ
+    set Z : Set X := Subtype.val '' P
+    let toY (z : Z) : Y := ⟨z.1, let ⟨y, _, hy⟩ := z.2; hy ▸ y.2⟩
+    have toY_mem_P : ∀ z : Z, toY z ∈ P := fun z =>
+      let ⟨y, hyP, hy⟩ := z.2
+      (Subtype.ext hy.symm : toY z = y) ▸ hyP
+    have hZ_card : #Z = ℵ₀ := by
+      rw [Cardinal.mk_image_eq Subtype.val_injective]
+      exact hBal3 3 le_rfl P hP.1 hP.2
+    have hZ_steiner : IsSteiner Z := by
+      rw [IsSteiner, isKBalancedWith_two_iff]
+      rintro _ ⟨u, v, huv, rfl⟩
+      have huvY : toY u ≠ toY v := fun h => huv (Subtype.ext (congrArg (fun y : Y => y.1) h))
+      let e : (line u v : Set Z) ≃ (line (toY u) (toY v) : Set Y) :=
+        { toFun := fun w => ⟨toY w.1, w.2⟩
+          invFun := fun y =>
+            ⟨⟨y.1.1, y.1, hP.1 (toY u) (toY_mem_P u) (toY v) (toY_mem_P v) y.2, rfl⟩, y.2⟩
+          left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+          right_inv := fun _ => Subtype.ext (Subtype.ext rfl) }
+      rw [Cardinal.mk_congr e]
+      exact hBal2.mk_line_pair huvY
+    have hZ_inj : IsInjective Z := by
+      intro o x y p ⟨hpxy, hpnot⟩ u ⟨huoy, hunot⟩
+      ext w
+      simp only [mem_inter_iff, mem_empty_iff_false, iff_false]
+      rintro ⟨hw1, hw2⟩
+      have hdisj := hInj (toY o) (toY x) (toY y) (toY p) ⟨hpxy, hpnot⟩ (toY u)
+        ⟨huoy, fun h => hunot (h.elim
+          (fun h' => Or.inl (Subtype.ext (congrArg (fun y : Y => y.1) h')))
+          (fun h' => Or.inr (Subtype.ext (congrArg (fun y : Y => y.1) h'))))⟩
+      exact not_mem_of_inter_eq_empty hdisj (x := toY w) hw1 hw2
+    have hZ_rank : rank (Set.univ : Set Z) = 3 := by
+      let aZ : Z := ⟨a.1, a, subset_flatHull _ (Or.inr (refl_left a b)), rfl⟩
+      let bZ : Z := ⟨b.1, b, subset_flatHull _ (Or.inr (refl_right a b)), rfl⟩
+      let cZ : Z := ⟨c.1, c, subset_flatHull _ (Or.inl rfl), rfl⟩
+      have hle3 : rank (Set.univ : Set Z) ≤ 3 := by
+        let F : Set Y :=
+          {y : Y | ∃ hy : y.1 ∈ Z, (⟨y.1, hy⟩ : Z) ∈ flatHull ({aZ, bZ, cZ} : Set Z)}
+        have hF_flat : IsFlat F := by
+          rintro y₁ ⟨hy₁, h1⟩ y₂ ⟨hy₂, h2⟩ y₃ h3
+          have hy₁P : y₁ ∈ P := toY_mem_P ⟨y₁.1, hy₁⟩
+          have hy₂P : y₂ ∈ P := toY_mem_P ⟨y₂.1, hy₂⟩
+          have hy₃P : y₃ ∈ P := hP.1 y₁ hy₁P y₂ hy₂P h3
+          exact ⟨⟨y₃, hy₃P, rfl⟩, isFlat_flatHull _ ⟨y₁.1, hy₁⟩ h1 ⟨y₂.1, hy₂⟩ h2 h3⟩
+        have haF : a ∈ F := ⟨aZ.2, subset_flatHull _ (Or.inl rfl)⟩
+        have hbF : b ∈ F := ⟨bZ.2, subset_flatHull _ (Or.inr (Or.inl rfl))⟩
+        have hcF : c ∈ F := ⟨cZ.2, subset_flatHull _ (Or.inr (Or.inr rfl))⟩
+        have hPF : P ⊆ F := flatHull_minimal hF_flat (insert_subset hcF (hF_flat a haF b hbF))
+        have hspan : (Set.univ : Set Z) ⊆ flatHull ({aZ, bZ, cZ} : Set Z) := fun z _ => by
+          rcases hPF (toY_mem_P z) with ⟨_, hz⟩
+          exact hz
+        exact (rank_le_mk_of_subset_flatHull hspan).trans (mk_triple_le_three aZ bZ cZ)
+      have hge3 : (3 : Cardinal.{u}) ≤ rank (Set.univ : Set Z) := by
+        have habZ : aZ ≠ bZ := fun h => hab (Subtype.ext (congrArg (fun z : Z => z.1) h))
+        have hPZ : IsPlane (flatHull (insert cZ (line aZ bZ))) :=
+          isPlane_flatHull_insert ⟨aZ, bZ, habZ, rfl⟩ hcΛ
+        exact hPZ.2 ▸ rank_mono (subset_univ _)
+      exact le_antisymm hle3 hge3
+    exact ⟨Z, (isAffine_iff_isInjective_of_isSteiner hZ_steiner).mpr hZ_inj,
+      hZ_steiner, hZ_card, hZ_rank⟩
+  · exact ⟨Y, (isAffine_iff_isInjective_of_isSteiner hBal2).mpr hInj, hBal2, hCard, hRank⟩
 
 /-- **Corollary 4.2.5 (Kirkman, 1846)**: Every finite nonempty Steiner liner `X` has
 cardinality `n` with `n % 6 = 1 ∨ n % 6 = 3`. -/

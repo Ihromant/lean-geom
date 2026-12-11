@@ -1262,6 +1262,120 @@ theorem commMoufang_exp3_three_gen_card (hC : IsCommOp op) (hL : IsLoopOp op e)
   rw [← Cardinal.mk_congr (Equiv.ofBijective g' hgbij')]
   simp
 
+/-- **Corollary 4.3.15**: Any two non-associative 3-generated commutative Moufang loops
+of exponent 3 have cardinality `81` and are isomorphic. -/
+theorem commMoufang_exp3_three_gen_iso
+    {M₁ M₂ : Type u} {op₁ : M₁ → M₁ → M₁} {e₁ : M₁} {op₂ : M₂ → M₂ → M₂} {e₂ : M₂}
+    (hC₁ : IsCommOp op₁) (hL₁ : IsLoopOp op₁ e₁)
+    (hM₁ : IsMoufangOp op₁) (hE₁ : HasExpThreeOp op₁ e₁)
+    (hNA₁ : ¬ IsAssocOp op₁)
+    {x₁ y₁ z₁ : M₁} (hgen₁ : subloopGen op₁ ({x₁, y₁, z₁} : Set M₁) = Set.univ)
+    (hC₂ : IsCommOp op₂) (hL₂ : IsLoopOp op₂ e₂)
+    (hM₂ : IsMoufangOp op₂) (hE₂ : HasExpThreeOp op₂ e₂)
+    (hNA₂ : ¬ IsAssocOp op₂)
+    {x₂ y₂ z₂ : M₂} (hgen₂ : subloopGen op₂ ({x₂, y₂, z₂} : Set M₂) = Set.univ) :
+    #M₁ = 81 ∧ #M₂ = 81 ∧ ∃ φ : M₁ ≃ M₂, ∀ a b : M₁, φ (op₁ a b) = op₂ (φ a) (φ b) := by
+  have ha₁ : associator hL₁ x₁ y₁ z₁ ≠ e₁ := fun h =>
+    hNA₁ fun a b c => moufang_theorem hC₁ hL₁ hM₁ ((associator_eq_e_iff hL₁ hM₁ x₁ y₁ z₁).mp h)
+      a (by rw [hgen₁]; trivial) b (by rw [hgen₁]; trivial) c (by rw [hgen₁]; trivial)
+  have ha₂ : associator hL₂ x₂ y₂ z₂ ≠ e₂ := fun h =>
+    hNA₂ fun a b c => moufang_theorem hC₂ hL₂ hM₂ ((associator_eq_e_iff hL₂ hM₂ x₂ y₂ z₂).mp h)
+      a (by rw [hgen₂]; trivial) b (by rw [hgen₂]; trivial) c (by rw [hgen₂]; trivial)
+  have hM₁81 : #M₁ = 81 := by
+    have h := (commMoufang_exp3_three_gen_card hC₁ hL₁ hM₁ hE₁ ha₁).1
+    rwa [hgen₁, Cardinal.mk_univ] at h
+  have hM₂81 : #M₂ = 81 := by
+    have h := (commMoufang_exp3_three_gen_card hC₂ hL₂ hM₂ hE₂ ha₂).1
+    rwa [hgen₂, Cardinal.mk_univ] at h
+  let pop : M₁ × M₂ → M₁ × M₂ → M₁ × M₂ := fun p q => (op₁ p.1 q.1, op₂ p.2 q.2)
+  let pe : M₁ × M₂ := (e₁, e₂)
+  have hpC : IsCommOp pop := fun p q => Prod.ext (hC₁ p.1 q.1) (hC₂ p.2 q.2)
+  have hpL : IsLoopOp pop pe := by
+    refine ⟨fun p => ⟨Prod.ext (hL₁.1 p.1).1 (hL₂.1 p.2).1,
+      Prod.ext (hL₁.1 p.1).2 (hL₂.1 p.2).2⟩, fun a b => ?_⟩
+    rcases (hL₁.2 a.1 b.1).1 with ⟨u₁, hu₁, huniq1⟩
+    rcases (hL₂.2 a.2 b.2).1 with ⟨u₂, hu₂, huniq2⟩
+    rcases (hL₁.2 a.1 b.1).2 with ⟨v₁, hv₁, huniq3⟩
+    rcases (hL₂.2 a.2 b.2).2 with ⟨v₂, hv₂, huniq4⟩
+    exact ⟨⟨(u₁, u₂), Prod.ext hu₁ hu₂,
+        fun u hu => Prod.ext (huniq1 u.1 (congrArg Prod.fst hu))
+          (huniq2 u.2 (congrArg Prod.snd hu))⟩,
+      ⟨(v₁, v₂), Prod.ext hv₁ hv₂,
+        fun v hv => Prod.ext (huniq3 v.1 (congrArg Prod.fst hv))
+          (huniq4 v.2 (congrArg Prod.snd hv))⟩⟩
+  have hpM : IsMoufangOp pop := fun a b c => Prod.ext (hM₁ a.1 b.1 c.1) (hM₂ a.2 b.2 c.2)
+  have hpE : HasExpThreeOp pop pe := fun p =>
+    ⟨Prod.ext (hE₁ p.1).1 (hE₂ p.2).1, Prod.ext (hE₁ p.1).2 (hE₂ p.2).2⟩
+  have hpa : associator hpL (x₁, x₂) (y₁, y₂) (z₁, z₂) ≠ pe := fun h =>
+    ha₁ ((associator_eq_e_iff hL₁ hM₁ x₁ y₁ z₁).mpr
+      (congrArg Prod.fst ((associator_eq_e_iff hpL hpM _ _ _).mp h)))
+  set Y := subloopGen pop ({(x₁, x₂), (y₁, y₂), (z₁, z₂)} : Set (M₁ × M₂))
+  have hY_sub : IsSubloop pop Y := isSubloop_subloopGen hpL _
+  have hY81 : #Y = 81 := (commMoufang_exp3_three_gen_card hpC hpL hpM hpE hpa).1
+  let p₁ : Y → M₁ := fun u => u.1.1
+  let p₂ : Y → M₂ := fun u => u.1.2
+  have hp₁_surj : Function.Surjective p₁ := by
+    have hsub : IsSubloop op₁ (Set.range p₁) := by
+      refine ⟨?_, ?_⟩
+      · rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
+        exact ⟨⟨pop u.1 v.1, hY_sub.1 u.1 u.2 v.1 v.2⟩, rfl⟩
+      · rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
+        rcases (hY_sub.2 u.1 u.2 v.1 v.2).1 with ⟨w, hwY, huw⟩
+        rcases (hY_sub.2 u.1 u.2 v.1 v.2).2 with ⟨w', hw'Y, hw'u⟩
+        exact ⟨⟨w.1, ⟨⟨w, hwY⟩, rfl⟩, congrArg Prod.fst huw⟩,
+          ⟨w'.1, ⟨⟨w', hw'Y⟩, rfl⟩, congrArg Prod.fst hw'u⟩⟩
+    have hgen_sub : ({x₁, y₁, z₁} : Set M₁) ⊆ Set.range p₁ := by
+      rintro t (rfl | rfl | rfl)
+      · exact ⟨⟨(t, x₂), subset_subloopGen _ (Or.inl rfl)⟩, rfl⟩
+      · exact ⟨⟨(t, y₂), subset_subloopGen _ (Or.inr (Or.inl rfl))⟩, rfl⟩
+      · exact ⟨⟨(t, z₂), subset_subloopGen _ (Or.inr (Or.inr rfl))⟩, rfl⟩
+    intro a
+    exact subloopGen_min hgen_sub hsub (by rw [hgen₁]; trivial)
+  have hp₂_surj : Function.Surjective p₂ := by
+    have hsub : IsSubloop op₂ (Set.range p₂) := by
+      refine ⟨?_, ?_⟩
+      · rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
+        exact ⟨⟨pop u.1 v.1, hY_sub.1 u.1 u.2 v.1 v.2⟩, rfl⟩
+      · rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
+        rcases (hY_sub.2 u.1 u.2 v.1 v.2).1 with ⟨w, hwY, huw⟩
+        rcases (hY_sub.2 u.1 u.2 v.1 v.2).2 with ⟨w', hw'Y, hw'u⟩
+        exact ⟨⟨w.2, ⟨⟨w, hwY⟩, rfl⟩, congrArg Prod.snd huw⟩,
+          ⟨w'.2, ⟨⟨w', hw'Y⟩, rfl⟩, congrArg Prod.snd hw'u⟩⟩
+    have hgen_sub : ({x₂, y₂, z₂} : Set M₂) ⊆ Set.range p₂ := by
+      rintro t (rfl | rfl | rfl)
+      · exact ⟨⟨(x₁, t), subset_subloopGen _ (Or.inl rfl)⟩, rfl⟩
+      · exact ⟨⟨(y₁, t), subset_subloopGen _ (Or.inr (Or.inl rfl))⟩, rfl⟩
+      · exact ⟨⟨(z₁, t), subset_subloopGen _ (Or.inr (Or.inr rfl))⟩, rfl⟩
+    intro b
+    exact subloopGen_min hgen_sub hsub (by rw [hgen₂]; trivial)
+  have : Finite M₁ := Cardinal.lt_aleph0_iff_finite.mp (hM₁81 ▸ Cardinal.natCast_lt_aleph0)
+  have : Finite M₂ := Cardinal.lt_aleph0_iff_finite.mp (hM₂81 ▸ Cardinal.natCast_lt_aleph0)
+  have hp₁_bij : Function.Bijective p₁ := by
+    rcases Cardinal.eq.mp (hY81.trans hM₁81.symm) with ⟨e⟩
+    have hinj_comp : Function.Injective (p₁ ∘ e.symm) :=
+      Finite.injective_iff_surjective.mpr (hp₁_surj.comp e.symm.surjective)
+    refine ⟨fun u v h => e.injective (hinj_comp ?_), hp₁_surj⟩
+    simpa [Function.comp] using h
+  have hp₂_bij : Function.Bijective p₂ := by
+    rcases Cardinal.eq.mp (hY81.trans hM₂81.symm) with ⟨e⟩
+    have hinj_comp : Function.Injective (p₂ ∘ e.symm) :=
+      Finite.injective_iff_surjective.mpr (hp₂_surj.comp e.symm.surjective)
+    refine ⟨fun u v h => e.injective (hinj_comp ?_), hp₂_surj⟩
+    simpa [Function.comp] using h
+  let e₁' : Y ≃ M₁ := Equiv.ofBijective p₁ hp₁_bij
+  let e₂' : Y ≃ M₂ := Equiv.ofBijective p₂ hp₂_bij
+  refine ⟨hM₁81, hM₂81, e₁'.symm.trans e₂', fun a b => ?_⟩
+  let u : Y := e₁'.symm a
+  let v : Y := e₁'.symm b
+  let w : Y := ⟨pop u.1 v.1, hY_sub.1 u.1 u.2 v.1 v.2⟩
+  have hw₁ : e₁' w = op₁ a b := by
+    change op₁ (e₁' u) (e₁' v) = op₁ a b
+    rw [e₁'.apply_symm_apply, e₁'.apply_symm_apply]
+  have hw_eq : e₁'.symm (op₁ a b) = w := by rw [← hw₁, e₁'.symm_apply_apply]
+  change e₂' (e₁'.symm (op₁ a b)) = op₂ (e₂' u) (e₂' v)
+  rw [hw_eq]
+  rfl
+
 end CentreAndThreeGen
 
 end Liner

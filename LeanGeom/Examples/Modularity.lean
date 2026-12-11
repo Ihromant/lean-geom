@@ -3,7 +3,7 @@ import LeanGeom.Liner.Axioms
 import LeanGeom.Liner.Axioms.Balanced
 import LeanGeom.Liner.Axioms.Parallelity
 import Mathlib.Data.ZMod.Basic
-import LeanGeom.Examples.Chapter4
+import LeanGeom.Examples.Playfair
 
 /-!
 # Modularity Examples and Exercises (Chapter 5)

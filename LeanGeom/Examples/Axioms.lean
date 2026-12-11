@@ -1,5 +1,6 @@
 import LeanGeom.Liner.Axioms
 import Mathlib.Algebra.Group.Fin.Basic
+import LeanGeom.Examples.Playfair
 
 /-!
 # Concrete Liner Models (Chapter 3)
@@ -288,6 +289,53 @@ theorem exists_tao_balanced2_not_balanced3_not_kExchange3 :
   · exact taoLiner_not_hasKExchange_three
 
 end TaoHelpers
+
+/-- **Exercise 3.2.13**: There exists an affine liner which is not 3-regular
+    (witnessed by Example 4.5.7 on `ZMod 15`). -/
+theorem exercise_3_2_13 :
+    ∃ (X : Type) (inst : Liner X), @IsAffine X inst ∧ ¬ @IsKRegular X inst 3 := by
+  rcases Liner.Examples.example_4_5_7 with ⟨inst, hS, hAff, _, _, _, hrank, _⟩
+  let : Liner (ZMod 15) := inst
+  refine ⟨ZMod 15, inst, hAff, fun h3Reg => ?_⟩
+  have h79 := steiner_plane_card_seven_or_nine hS h3Reg ⟨isFlat_univ (X := ZMod 15), hrank⟩
+  rw [Cardinal.mk_univ] at h79
+  simp at h79
+
+/-- **Exercise 3.2.14**: There exists an affine liner which is 3-regular but not 4-regular
+    (witnessed by Example 4.1.11, Hall's 81-point liner). -/
+theorem exercise_3_2_14 :
+    ∃ (X : Type) (inst : Liner X),
+      @IsAffine X inst ∧ @IsKRegular X inst 3 ∧ ¬ @IsKRegular X inst 4 := by
+  rcases Liner.Examples.example_4_1_11 with ⟨inst, hHall, hPlay, hNot4Rk, _, hCard⟩
+  let : Liner Liner.Examples.Hall81 := inst
+  have hcard2 : (2 : Cardinal) < #Liner.Examples.Hall81 := by rw [hCard]; norm_num
+  have h12 : IsPlayfair Liner.Examples.Hall81 ↔
+      IsAffine Liner.Examples.Hall81 ∧ IsKRegular Liner.Examples.Hall81 3 ∧
+      IsLong Liner.Examples.Hall81 3 :=
+    (playfair_tfae (X := Liner.Examples.Hall81) hcard2).out 1 2
+  rcases h12.mp hPlay with ⟨hAff, h3Reg, _⟩
+  have h34 : IsKRegular Liner.Examples.Hall81 4 ↔ IsKRanked Liner.Examples.Hall81 4 :=
+    (hall_regular_tfae hHall).out 3 4
+  exact ⟨Liner.Examples.Hall81, inst, hAff, h3Reg, fun h4Reg => hNot4Rk (h34.mp h4Reg)⟩
+
+/-- **Exercise 3.3.22**: There exists an affine 3-regular liner which is 3-balanced
+    but not 4-balanced (witnessed by Example 4.1.11, Hall's 81-point liner). -/
+theorem exercise_3_3_22 :
+    ∃ (X : Type) (inst : Liner X),
+      @IsAffine X inst ∧ @IsKRegular X inst 3 ∧
+      @IsKBalanced X inst 3 ∧ ¬ @IsKBalanced X inst 4 := by
+  rcases Liner.Examples.example_4_1_11 with ⟨inst, hHall, hPlay, hNot4Rk, _, hCard⟩
+  let : Liner Liner.Examples.Hall81 := inst
+  have hcard2 : (2 : Cardinal) < #Liner.Examples.Hall81 := by rw [hCard]; norm_num
+  have h12 : IsPlayfair Liner.Examples.Hall81 ↔
+      IsAffine Liner.Examples.Hall81 ∧ IsKRegular Liner.Examples.Hall81 3 ∧
+      IsLong Liner.Examples.Hall81 3 :=
+    (playfair_tfae (X := Liner.Examples.Hall81) hcard2).out 1 2
+  rcases h12.mp hPlay with ⟨hAff, h3Reg, _⟩
+  have h54 : IsKBalanced Liner.Examples.Hall81 4 ↔ IsKRanked Liner.Examples.Hall81 4 :=
+    (hall_regular_tfae hHall).out 5 4
+  exact ⟨Liner.Examples.Hall81, inst, hAff, h3Reg, ⟨9, hHall.2⟩,
+    fun h4Bal => hNot4Rk (h54.mp h4Bal)⟩
 
 lemma taoLiner_parallel_disjoint {o x y : TaoPt} (hy : y ∉ @line TaoPt taoLiner o x) :
     @line TaoPt taoLiner (taoThird o y) (taoThird x y) ∩ @line TaoPt taoLiner o x = ∅ := by
