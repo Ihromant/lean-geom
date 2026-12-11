@@ -57,7 +57,6 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
 - `playfair_weaklyModular_tfae (hPlay : IsPlayfair X) :` (Cor 5.4.2)
   `[IsWeaklyModular X, IsRegular X, IsWeaklyRegular X, IsRanked X, IsBalanced X,`
   ` IsKRanked X 4 ∨ IsKBalanced X 4, ¬ ∃ F, IsFlat F ∧ rank F = 4 ∧ #F = 81]`
-- `Question_5_4_5 : Prop` (Question 5.4.5)
 - `modular_char_tfae : [IsModular X, IsStronglyRegular X, IsProjective X]` (Thm 5.5.1)
 
 ## `Partitions` (§5.6, Part 1)
@@ -108,7 +107,6 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
   `(hrk5 : 5 ≤ rank (Set.univ : Set X)) {m₂ m₃ : ℕ}`
   `(h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃) :`
   `IsRegular X ∧ (IsKParallel X 0 ∨ IsKParallel X 1)` (Cor 5.6.9)
-- `Problem_5_6_11 : Prop` (Problem 5.6.11)
 - `mk_plane_le_of_isRegular (hReg : IsRegular X) {m₂ : ℕ} (h2 : IsKBalancedWith X 2 m₂)`
   `{P : Set X} (hP : IsPlane P) :`
   `#P ≤ (((2 * m₂ - 1) + (m₂ - 1) * (m₂ - 1) * (m₂ - 2) : ℕ) : Cardinal.{u})`
@@ -124,5 +122,4 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
   `[IsRegular X ∧ IsPlayfair X,`
   ` IsBalanced X ∧ IsWeaklyRegular X ∧ ¬ IsStronglyRegular X,`
   ` IsBalanced X ∧ IsWeaklyModular X ∧ ¬ IsModular X]`
-- `Problem_5_6_14 : Prop` (Problem 5.6.14)
 -/
