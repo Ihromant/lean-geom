@@ -2,18 +2,14 @@ import LeanGeom.Liner.Axioms
 import Mathlib.Algebra.Group.Fin.Basic
 
 /-!
-# Chapter 3 Examples and Counterexamples (§3.1–3.6)
+# Concrete Liner Models (Chapter 3)
 
-Leaf module containing the concrete constructions and counterexamples from Chapter 3:
-- `z13Liner` (Example 3.1.7 & Exercise 3.6.10): 13-element proaffine ranked liner that is not
-  3-regular.
-- `trivial3Liner` (Exercise 3.2.7): 3-element affine hyperbolic liner that is not Bolyai.
-- `nearPencil4Liner` (Exercise 3.3.12): 4-element 0-parallel 3-balanced liner that is not
-  2-balanced.
-- `taoLiner` (Example 3.3.21 & Exercise 3.6.9): Terence Tao's 27-element affine 2-balanced liner
-  that is not 3-balanced, not 3-regular, and lacks the 3-Exchange Property.
-- `ex3326Liner` (Example 3.3.26): projective liner realizing any prescribed set `K` of line
-  cardinalities containing `1, 2`.
+Reusable concrete liner constructions and textbook examples from Chapter 3 of *Liner Geometry*:
+- `z13Liner` — 13-element proaffine ranked liner that is not 3-regular (Example 3.1.7)
+- `trivial3Liner` — 3-element affine hyperbolic liner that is not Bolyai
+- `nearPencil4Liner` — 4-element near-pencil (0-parallel, 3-balanced, not 2-balanced)
+- `taoLiner` — Terence Tao's 27-element affine 2-balanced liner (Example 3.3.21)
+- `ex3326Liner` — projective liner with prescribed line cardinalities `K` (Example 3.3.26)
 -/
 
 open Set Cardinal
@@ -22,7 +18,7 @@ universe u
 
 namespace Liner
 
-/-! ### Example 3.1.7 & Exercise 3.6.10 (`z13Liner`) -/
+/-! ### Example 3.1.7 (`z13Liner`) -/
 
 /-- The unique third point on the line through `a ≠ b` in the 13-element liner of Example 3.1.7. -/
 def z13Third (a b : Fin 13) : Fin 13 :=
@@ -80,34 +76,9 @@ lemma z13Liner_props :
   exact hRk _ Set.univ hP.1 isFlat_univ (subset_univ _)
     (hP.2.trans hPlane.symm) (by rw [hP.2]; exact Cardinal.lt_aleph0.mpr ⟨3, rfl⟩)
 
-/-- Exercise 3.6.10: There exists a proaffine ranked liner which is not 3-regular. -/
-theorem exists_proaffine_ranked_not_isKRegular_three :
-    ∃ (Y : Type) (_ : Liner Y), IsProaffine Y ∧ IsRanked Y ∧ ¬ IsKRegular Y 3 := by
-  let : Liner (Fin 13) := z13Liner
-  rcases z13Liner_props with ⟨hProaff, hRk, hPlaneUniv⟩
-  refine ⟨Fin 13, z13Liner, hProaff, hRk, fun h3Reg => ?_⟩
-  have hcard : #({(0 : Fin 13), 3} : Set (Fin 13)) < 3 :=
-    lt_of_le_of_lt (mk_pair_le_two 0 3) (by norm_num)
-  have h1not : (1 : Fin 13) ∉ flatHull ({(0 : Fin 13), 3} : Set (Fin 13)) := by
-    rw [flatHull_pair]; change ¬ z13L 0 1 3; decide
-  have hP_univ :
-      flatHull (insert (1 : Fin 13) ({(0 : Fin 13), 3} : Set (Fin 13))) = Set.univ := by
-    rw [← flatHull_insert_flatHull, flatHull_pair]
-    exact hPlaneUniv _ ⟨0, 3, by decide, rfl⟩ 1 (by rwa [← flatHull_pair])
-  have hEq := h3Reg ({(0 : Fin 13), 3} : Set (Fin 13)) hcard 0
-    (subset_flatHull _ (Or.inl rfl)) 1 h1not
-  rw [hP_univ, flatHull_pair] at hEq
-  have h6 : (6 : Fin 13) ∈ lineUnion (line (0 : Fin 13) 3) (line (0 : Fin 13) 1) :=
-    hEq ▸ mem_univ (6 : Fin 13)
-  rcases mem_lineUnion.mp h6 with ⟨s, hs, t, ht, h6st⟩
-  have hno : ∀ s t : Fin 13, z13L 0 s 3 → z13L 0 t 1 → ¬ z13L s 6 t := by decide
-  exact hno s t hs ht h6st
+/-! ### 3-Element Trivial Liner (`trivial3Liner`) -/
 
-/-! ### Counterexample for Exercise 3.2.7 (`trivial3Liner`) -/
-
-/-- Counterexample motivating the 3-longness hypothesis in Exercise 3.2.7:
-    `IsHyperaffine X → IsBolyai X` and `IsHyperbolic X → IsLobachevsky X` fail
-    on the 3-element liner with 2-point lines. -/
+/-- The 3-element liner with 2-point lines. -/
 @[instance_reducible]
 def trivial3Liner : Liner (Fin 3) where
   L x y z := y = x ∨ y = z
@@ -120,37 +91,7 @@ def trivial3Liner : Liner (Fin 3) where
     · exact ⟨Or.inr rfl, Or.inl rfl⟩
     · exact (hne rfl).elim
 
-theorem exists_affine_and_hyperbolic_not_bolyai :
-    ∃ (Y : Type) (_ : Liner Y), IsAffine Y ∧ IsHyperbolic Y ∧ ¬ IsBolyai Y := by
-  let : Liner (Fin 3) := trivial3Liner
-  refine ⟨Fin 3, trivial3Liner, ?_, ?_, ?_⟩
-  · intro o x y p ⟨hpxy, hpox⟩
-    rcases hpxy with rfl | rfl
-    · exact (hpox (Or.inr rfl)).elim
-    · refine ⟨p, Or.inr rfl, fun v hvoy =>
-        ⟨fun h => h ▸ line_self_inter_eq_empty hpox, fun hdisj => ?_⟩⟩
-      rcases hvoy with rfl | rfl
-      · exact (not_mem_of_inter_eq_empty hdisj (Or.inl rfl) (Or.inl rfl)).elim
-      · rfl
-  · rintro o x y p ⟨rfl | rfl, hpn⟩
-    · exact (hpn (Or.inl (Or.inr rfl))).elim
-    · exact (hpn (Or.inr (Or.inr rfl))).elim
-  · intro hBolyai
-    have hL : IsLine (line (0 : Fin 3) 1) := ⟨0, 1, by decide, rfl⟩
-    have h2L : (2 : Fin 3) ∉ line (0 : Fin 3) 1 := by
-      change ¬ ((2 : Fin 3) = 0 ∨ (2 : Fin 3) = 1); decide
-    have hPeq : flatHull (insert (2 : Fin 3) (line 0 1)) = Set.univ := by
-      ext z; simp only [mem_univ, iff_true]
-      match z with
-      | 0 => exact subset_flatHull _ (Or.inr (Or.inl rfl))
-      | 1 => exact subset_flatHull _ (Or.inr (Or.inr rfl))
-      | 2 => exact subset_flatHull _ (Or.inl rfl)
-    rcases hBolyai Set.univ (line 0 1) (hPeq ▸ isPlane_flatHull_insert hL h2L) hL (subset_univ _)
-      2 ⟨mem_univ _, h2L⟩ with ⟨_, ⟨⟨a, b, hab, rfl⟩, _, hsub⟩⟩
-    have h2 : ∀ z : Fin 3, ¬ (z = 0 ∨ z = 1) → z = 2 := by decide
-    exact hab ((h2 a (hsub (Or.inl rfl)).2).trans (h2 b (hsub (Or.inr rfl)).2).symm)
-
-/-! ### Exercise 3.3.12 (`nearPencil4Liner`) -/
+/-! ### 4-Element Near-Pencil (`nearPencil4Liner`) -/
 
 /-- Near-pencil on `Fin 4`: `{0, 1, 2}` is a 3-point line, and `{0, 3}`, `{1, 3}`, `{2, 3}`
     are 2-point lines. -/
@@ -160,65 +101,7 @@ def nearPencil4Liner : Liner (Fin 4) :=
     (fun ⟨hx, hy, hz⟩ => ⟨⟨hx, hz, hy⟩, ⟨hy, hx, hz⟩⟩)
     (fun _ _ ⟨ha, hx, hb⟩ ⟨_, hy, _⟩ => ⟨⟨hx, ha, hy⟩, ⟨hx, hb, hy⟩⟩)
 
-/-- Exercise 3.3.12: A `0`-parallel liner which is `3`-balanced but not `2`-balanced. -/
-theorem exists_zeroParallel_balanced3_not_balanced2 :
-    ∃ (Y : Type) (_ : Liner Y), IsKParallel Y 0 ∧ IsKBalanced Y 3 ∧ ¬ IsKBalanced Y 2 := by
-  let : Liner (Fin 4) := nearPencil4Liner
-  refine ⟨Fin 4, nearPencil4Liner, ?_, ?_, ?_⟩
-  · rw [isKParallel_zero_iff_isProjective]
-    intro o x y p hpxy v ⟨hvoy, hvp⟩
-    change nearPencil4Liner.L x p y at hpxy
-    change nearPencil4Liner.L o v y at hvoy
-    suffices ∃ q : Fin 4, nearPencil4Liner.L v q p ∧ nearPencil4Liner.L o q x from this
-    unfold nearPencil4Liner ofStrictCollinear at hpxy hvoy ⊢; dsimp only at hpxy hvoy ⊢
-    revert o x y p v hpxy hvoy hvp; decide
-  · refine ⟨4, fun P hP hrank => ?_⟩
-    have hPuniv : P = Set.univ := by
-      ext z; simp only [mem_univ, iff_true]
-      by_contra hz
-      by_cases hz3 : z = 3
-      · subst hz3
-        have hsub : P ⊆ line (0 : Fin 4) 1 := by
-          intro w hw
-          have hw3 : w ≠ 3 := fun h => hz (h ▸ hw)
-          exact Or.inr (Or.inr ⟨by decide, by decide, hw3, by decide⟩)
-        have hrank_le : rank P ≤ 2 := by
-          calc rank P ≤ rank (line (0 : Fin 4) 1) := rank_mono hsub
-            _ = 2 := ((isLine_iff_isFlat_and_rank_eq_two _).mp ⟨0, 1, by decide, rfl⟩).2
-        rw [hrank] at hrank_le
-        exact not_lt_of_ge hrank_le (by norm_num)
-      · have hsub_ss : (P \ {3}).Subsingleton := by
-          intro a ⟨haP, ha3⟩ b ⟨hbP, hb3⟩
-          by_contra hab
-          exact hz (hP a haP b hbP (Or.inr (Or.inr ⟨hab, ha3, hz3, hb3⟩)))
-        have hle2 : #P ≤ 2 := by
-          have hunion : P ⊆ (P \ {3}) ∪ {3} := subset_sdiff_union P {3}
-          calc #P ≤ #((P \ {3}) ∪ ({3} : Set (Fin 4)) : Set (Fin 4)) :=
-                Cardinal.mk_le_mk_of_subset hunion
-            _ ≤ #(P \ {3} : Set (Fin 4)) + #({3} : Set (Fin 4)) := Cardinal.mk_union_le _ _
-            _ ≤ 1 + 1 := add_le_add (Cardinal.mk_le_one_iff_set_subsingleton.mpr hsub_ss) (by simp)
-            _ = 2 := one_add_one_eq_two
-        have hrank_le : rank P ≤ 2 := le_trans (rank_le_mk P) hle2
-        rw [hrank] at hrank_le
-        exact not_lt_of_ge hrank_le (by norm_num)
-    rw [hPuniv, Cardinal.mk_univ]
-    simp
-  · rintro ⟨μ, h2⟩
-    have h01 : #(line (0 : Fin 4) 1) = μ := h2.mk_line_pair (by decide)
-    have h03 : #(line (0 : Fin 4) 3) = μ := h2.mk_line_pair (by decide)
-    have heq01 : line (0 : Fin 4) 1 = ({0, 1, 2} : Set (Fin 4)) := by
-      ext w; change nearPencil4Liner.L 0 w 1 ↔ _
-      unfold nearPencil4Liner ofStrictCollinear
-      simp only [mem_insert_iff, mem_singleton_iff]; revert w; decide
-    have heq03 : line (0 : Fin 4) 3 = ({0, 3} : Set (Fin 4)) := by
-      ext w; change nearPencil4Liner.L 0 w 3 ↔ _
-      unfold nearPencil4Liner ofStrictCollinear
-      simp only [mem_insert_iff, mem_singleton_iff]; revert w; decide
-    rw [heq01, mk_triple_eq_three (by decide) (by decide) (by decide)] at h01
-    rw [heq03, mk_pair_eq_two (by decide)] at h03
-    exact (by exact_mod_cast (by decide : (3 : ℕ) ≠ 2) : (3 : Cardinal) ≠ 2) (h01.trans h03.symm)
-
-/-! ### Example 3.3.21 & Exercise 3.6.9 (Terence Tao's `taoLiner`) -/
+/-! ### Example 3.3.21 (Terence Tao's `taoLiner`) -/
 
 /-- Underlying point type `𝔽₃² × 𝔽₃` for Terence Tao's Example 3.3.21. -/
 abbrev TaoPt := Fin 3 × Fin 3 × Fin 3
@@ -461,44 +344,6 @@ lemma taoLiner_parallel_disjoint {o x y : TaoPt} (hy : y ∉ @line TaoPt taoLine
   · exact hy (hne_t o x y h ▸ refl_right o x)
   · exact hy (hne_t x o y (by rwa [taoThird_comm (taoThird x y)]) ▸ refl_left o x)
   · exact hne_t_ox h
-
-/-- Exercise 3.6.9: There exists an affine liner which is not 3-regular. -/
-theorem exists_affine_not_isKRegular_three :
-    ∃ (Y : Type) (_ : Liner Y), IsAffine Y ∧ ¬ IsKRegular Y 3 := by
-  let : Liner TaoPt := taoLiner
-  refine ⟨TaoPt, taoLiner, ?_, ?_⟩
-  · intro o x y p ⟨hpxy, hpox⟩
-    by_cases hpoy : p ∈ line o y
-    · refine ⟨p, hpoy, fun v hvoy => ?_⟩
-      constructor
-      · rintro rfl; exact line_self_inter_eq_empty hpox
-      · intro hdisj
-        by_contra hpv
-        have hline : line v p = line o y := line_eq_of_mem hvoy hpoy (Ne.symm hpv)
-        exact not_mem_of_inter_eq_empty hdisj (hline ▸ refl_left o y) (refl_left o x)
-    · have hyox : y ∉ line o x := fun hyox => hpox (isFlat_line o x x (refl_right o x) y hyox hpxy)
-      have hxy : x ≠ y := fun h => hyox (h ▸ refl_right o x)
-      have hoy : o ≠ y := fun h => hyox (h ▸ refl_left o x)
-      have hp_eq : p = taoThird x y := by
-        rcases hpxy with rfl | rfl | ⟨_, rfl⟩
-        · exact (hpox (refl_right o p)).elim
-        · exact (hpoy (refl_right o p)).elim
-        · rfl
-      refine ⟨taoThird o y, Or.inr (Or.inr ⟨hoy, rfl⟩), fun v hvoy => ?_⟩
-      constructor
-      · rintro rfl
-        rw [hp_eq]
-        exact taoLiner_parallel_disjoint hyox
-      · intro hdisj
-        rcases hvoy with rfl | rfl | ⟨_, rfl⟩
-        · exact (not_mem_of_inter_eq_empty hdisj (refl_left v p) (refl_left v x)).elim
-        · have hvp : v ≠ p := fun h => hpoy (h ▸ refl_right o v)
-          have hline : line v p = line x v := line_eq_of_mem (refl_right x v) hpxy hvp
-          exact (not_mem_of_inter_eq_empty hdisj (hline ▸ refl_left x v) (refl_right o x)).elim
-        · rfl
-  · intro h3Reg
-    exact taoLiner_not_hasKExchange_three
-      (isKRanked_and_hasKExchange_of_isKProregular (isKProregular_of_isKRegular h3Reg)).2
 
 /-! ### Example 3.3.26 (`ex3326Liner`) -/
 

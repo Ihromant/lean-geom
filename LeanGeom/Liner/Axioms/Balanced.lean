@@ -1265,13 +1265,6 @@ theorem isBalanced_of_isWeaklyRegular_isKRanked_three_isKBalanced_two_isKParalle
   · push Not at hfin
     exact ⟨max κ' μ, isKBalancedWith_infinite_of_isKBalancedWith_two h2 hfin⟩
 
-/-- Question 3.3.16: For which cardinals `κ` do there exist weakly regular, `3`-long,
-    `κ`-balanced ranked liners of rank `‖X‖ > 3`? -/
-def Question_3_3_16 (κ : Cardinal.{u}) : Prop :=
-  ∃ (Y : Type u) (_ : Liner Y),
-    IsWeaklyRegular Y ∧ IsLong Y 3 ∧ IsKBalanced Y κ ∧ IsRanked Y ∧
-    (3 : Cardinal.{u}) < rank (Set.univ : Set Y)
-
 /-! ### Proposition 3.3.17, Theorem 3.3.18, & Remark 3.3.19 -/
 
 /-- Proposition 3.3.17: Every `2`-balanced liner `X` with

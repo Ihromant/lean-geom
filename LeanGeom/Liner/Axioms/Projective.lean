@@ -942,14 +942,4 @@ theorem bruck_subplane_order {n p : ℕ}
     have : 1 + p + p ^ 2 ≤ n + 1 := by exact_mod_cast hcard_le
     omega
 
-/-- Problem 3.5.2: Does there exist a projective plane of composite order `p ^ 2 + p`
-    for some `p ≥ 2`? -/
-def Problem_3_5_2 : Prop :=
-  ∃ p : ℕ, 2 ≤ p ∧ ∃ (Y : Type) (_ : Liner Y),
-    IsPlaneLiner Y ∧ HasProjectiveOrder Y (p ^ 2 + p)
-
-/-- Particular case of Problem 3.5.2: existence of a projective plane of order `12 = 3 ^ 2 + 3`. -/
-def Problem_3_5_2_order12 : Prop :=
-  ∃ (Y : Type) (_ : Liner Y), IsPlaneLiner Y ∧ HasProjectiveOrder Y 12
-
 end Liner

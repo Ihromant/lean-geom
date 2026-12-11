@@ -957,25 +957,4 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
           exact ⟨ℵ₀, hY_bal3 κ h3κ⟩
   exact ⟨Y, hY_inj, hY_bal, hY_card, hY_rank, hY_bal2, hY_bal3⟩
 
-/-! ### Questions 3.8.16–3.8.17 -/
-
-/-- Question 3.8.16: Is a regular liner `X` hyperaffine if for every line `L ⊆ X` and
-    point `p ∈ X \ L`, there exists a line `Λ` with `p ∈ Λ ⊆ flatHull (insert p L) \ L`? -/
-def Question_3_8_16 : Prop :=
-  ∀ (X : Type u) [Liner X], IsRegular X →
-    (∀ L : Set X, IsLine L → ∀ p : X, p ∉ L →
-      ∃ Λ : Set X, IsLine Λ ∧ p ∈ Λ ∧ Λ ⊆ flatHull (insert p L) \ L) →
-    IsHyperaffine X
-
-/-- Question 3.8.17: Is a regular ranked liner `X` hyperbolic if for every line `L ⊆ X` and
-    point `p ∈ X \ L`, there exist two distinct lines `Λ₁, Λ₂` with
-    `p ∈ Λᵢ ⊆ flatHull (insert p L) \ L`? -/
-def Question_3_8_17 : Prop :=
-  ∀ (X : Type u) [Liner X], IsRegular X → IsRanked X →
-    (∀ L : Set X, IsLine L → ∀ p : X, p ∉ L →
-      ∃ Λ₁ Λ₂ : Set X, IsLine Λ₁ ∧ IsLine Λ₂ ∧ Λ₁ ≠ Λ₂ ∧
-        p ∈ Λ₁ ∧ Λ₁ ⊆ flatHull (insert p L) \ L ∧
-        p ∈ Λ₂ ∧ Λ₂ ⊆ flatHull (insert p L) \ L) →
-    IsHyperbolic X
-
 end Liner
