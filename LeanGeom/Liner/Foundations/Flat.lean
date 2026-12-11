@@ -89,6 +89,99 @@ lemma isFlat_of_isLine {S : Set X} (hS : IsLine S) : IsFlat S := by
 lemma isClosed_of_isFlat {F : Set X} (hF : IsFlat F) : IsClosed F :=
   fun a ha b hb _ _ _ _ _ _ _ _ hx => hF a ha b hb hx.1
 
+omit [Liner X] in
+private lemma mk_le_card_of_subset_biUnion_subsingleton {T : Set X} {s : Finset (Set X)}
+    (hT : T ⊆ ⋃ F ∈ s, F) (hsub : ∀ F ∈ s, (T ∩ F).Subsingleton) :
+    #T ≤ (s.card : Cardinal.{u}) := by
+  classical
+  induction s using Finset.induction generalizing T with
+  | empty =>
+    have hTe : T = ∅ := Set.subset_empty_iff.mp (by simpa using hT)
+    simp [hTe]
+  | @insert F s hFs ih =>
+    have hsplit : T ⊆ (T ∩ F) ∪ (T \ F) := fun x hx =>
+      if hxF : x ∈ F then Or.inl ⟨hx, hxF⟩ else Or.inr ⟨hx, hxF⟩
+    have h1 : #(T ∩ F : Set X) ≤ 1 :=
+      Cardinal.mk_le_one_iff_set_subsingleton.mpr (hsub F (Finset.mem_insert_self F s))
+    have h2 : #(T \ F : Set X) ≤ (s.card : Cardinal.{u}) := by
+      refine ih (fun x ⟨hxT, hxF⟩ => ?_) (fun G hGs =>
+        (hsub G (Finset.mem_insert_of_mem hGs)).anti (inter_subset_inter_left G sdiff_subset))
+      rcases mem_iUnion₂.mp (hT hxT) with ⟨G, hG, hxG⟩
+      rcases Finset.mem_insert.mp hG with rfl | hGs
+      · exact (hxF hxG).elim
+      · exact mem_biUnion hGs hxG
+    calc #T ≤ #((T ∩ F) ∪ (T \ F) : Set X) := Cardinal.mk_le_mk_of_subset hsplit
+      _ ≤ #(T ∩ F : Set X) + #(T \ F : Set X) := Cardinal.mk_union_le _ _
+      _ ≤ 1 + (s.card : Cardinal.{u}) := add_le_add h1 h2
+      _ = ((insert F s).card : Cardinal.{u}) := by
+        rw [Finset.card_insert_of_notMem hFs, Nat.cast_add, Nat.cast_one, add_comm]
+
+/-- Proposition 1.4.3: If a flat `A` is covered by a finite nonempty family `ℱ` of flats
+    in an `(|ℱ| + 1)`-long liner, then `A ⊆ F` for some `F ∈ ℱ`. -/
+theorem exists_subset_of_subset_biUnion_flats {A : Set X} (hA : IsFlat A)
+    {ℱ : Finset (Set X)} (hℱne : ℱ.Nonempty) (hℱ : ∀ F ∈ ℱ, IsFlat F)
+    (hcov : A ⊆ ⋃ F ∈ ℱ, F) (hLong : IsLong X ((ℱ.card + 1 : ℕ) : Cardinal.{u})) :
+    ∃ F ∈ ℱ, A ⊆ F := by
+  classical
+  induction hn : ℱ.card using Nat.strong_induction_on generalizing ℱ with
+  | _ n ih =>
+    by_cases hmin : ∃ 𝒢 ⊂ ℱ, 𝒢.Nonempty ∧ A ⊆ ⋃ F ∈ 𝒢, F
+    · rcases hmin with ⟨𝒢, h𝒢ss, h𝒢ne, h𝒢cov⟩
+      have hlt : 𝒢.card < n := hn ▸ Finset.card_lt_card h𝒢ss
+      have hLong𝒢 : IsLong X ((𝒢.card + 1 : ℕ) : Cardinal.{u}) := by
+        intro S hS
+        have hle : ((𝒢.card + 1 : ℕ) : Cardinal.{u}) ≤ ((ℱ.card + 1 : ℕ) : Cardinal.{u}) := by
+          exact_mod_cast Nat.add_le_add_right (Finset.card_le_card h𝒢ss.1) 1
+        exact hle.trans (hLong S hS)
+      rcases ih 𝒢.card hlt h𝒢ne (fun F hF => hℱ F (h𝒢ss.1 hF)) h𝒢cov hLong𝒢 rfl with
+        ⟨F, hF𝒢, hAF⟩
+      exact ⟨F, h𝒢ss.1 hF𝒢, hAF⟩
+    · push Not at hmin
+      by_cases h1 : ℱ.card = 1
+      · rcases Finset.card_eq_one.mp h1 with ⟨F, rfl⟩
+        exact ⟨F, Finset.mem_singleton_self F, by simpa using hcov⟩
+      · have hgt1 : 1 < ℱ.card :=
+          Nat.lt_of_le_of_ne (Finset.Nonempty.card_pos hℱne) (Ne.symm h1)
+        rcases hℱne with ⟨E, hEℱ⟩
+        let ℰ : Finset (Set X) := ℱ.erase E
+        have hℰss : ℰ ⊂ ℱ := Finset.erase_ssubset hEℱ
+        have hℰne : ℰ.Nonempty := Finset.card_pos.mp (by
+          rw [Finset.card_erase_of_mem hEℱ]; omega)
+        have hnotℰ : ¬ A ⊆ ⋃ F ∈ ℰ, F := hmin ℰ hℰss hℰne
+        rw [Set.not_subset] at hnotℰ
+        rcases hnotℰ with ⟨p, hpA, hpℰ⟩
+        have hpE : p ∈ E := by
+          rcases mem_iUnion₂.mp (hcov hpA) with ⟨F, hFℱ, hpF⟩
+          by_cases hFE : F = E
+          · exact hFE ▸ hpF
+          · exact (hpℰ (mem_biUnion (Finset.mem_erase.mpr ⟨hFE, hFℱ⟩) hpF)).elim
+        have hEss : ({E} : Finset (Set X)) ⊂ ℱ := by
+          refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.singleton_subset_iff.mpr hEℱ, ?_⟩
+          intro hEq
+          rw [← hEq, Finset.card_singleton] at hgt1
+          exact lt_irrefl 1 hgt1
+        have hnotE : ¬ A ⊆ ⋃ F ∈ ({E} : Finset (Set X)), F :=
+          hmin {E} hEss (Finset.singleton_nonempty E)
+        rw [Set.not_subset] at hnotE
+        rcases hnotE with ⟨q, hqA, hqE⟩
+        have hqE' : q ∉ E := fun h => hqE (mem_biUnion (Finset.mem_singleton_self E) h)
+        have hpq : p ≠ q := fun h => hqE' (h ▸ hpE)
+        have hsub : ∀ F ∈ ℱ, (line p q ∩ F).Subsingleton := by
+          intro F hFℱ u hu v hv
+          by_contra huv
+          have hline : line p q ⊆ F := by
+            rw [← line_eq_of_mem hu.1 hv.1 huv]
+            exact hℱ F hFℱ u hu.2 v hv.2
+          by_cases hFE : F = E
+          · exact hqE' (hFE ▸ hline (refl_right p q))
+          · exact hpℰ (mem_biUnion (Finset.mem_erase.mpr ⟨hFE, hFℱ⟩) (hline (refl_left p q)))
+        have hle : #(line p q) ≤ (ℱ.card : Cardinal.{u}) :=
+          mk_le_card_of_subset_biUnion_subsingleton ((hA p hpA q hqA).trans hcov) hsub
+        have hge : ((ℱ.card + 1 : ℕ) : Cardinal.{u}) ≤ #(line p q) :=
+          hLong (line p q) ⟨p, q, hpq, rfl⟩
+        have hbad : ((ℱ.card + 1 : ℕ) : Cardinal.{u}) ≤ (ℱ.card : Cardinal.{u}) := hge.trans hle
+        exact absurd (by exact_mod_cast hbad : ℱ.card + 1 ≤ ℱ.card) (Nat.not_succ_le_self _)
+
 /-- Definition 1.4.4: `A` is a hyperplane in `B`. -/
 def IsHyperplane (A B : Set X) : Prop :=
   IsFlat A ∧ IsFlat B ∧ A ⊂ B ∧ ∀ C : Set X, IsFlat C → A ⊆ C → C ⊆ B → C = A ∨ C = B

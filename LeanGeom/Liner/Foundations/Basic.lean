@@ -222,4 +222,33 @@ def ofLineFamily {Y : Type u} (ℒ : Set (Set Y))
     exact ⟨⟨fun h => (hxy h).elim, fun _ => ⟨S₁, hS₁, hx₁, ha₁, hy₂⟩⟩,
            ⟨fun h => (hxy h).elim, fun _ => ⟨S₁, hS₁, hx₁, hb₁, hy₂⟩⟩⟩
 
+/-- Lemma 1.2.11: In the liner `ofLineFamily ℒ`, every `S ∈ ℒ` equals `line a b` for any
+    distinct `a, b ∈ S`. -/
+theorem ofLineFamily_line_eq {Y : Type u} (ℒ : Set (Set Y))
+    (hL1 : ∀ x y : Y, x ≠ y → ∃! S ∈ ℒ, x ∈ S ∧ y ∈ S)
+    (hL2 : ∀ S ∈ ℒ, ∃ x y : Y, x ≠ y ∧ x ∈ S ∧ y ∈ S)
+    {S : Set Y} (hS : S ∈ ℒ) {a b : Y} (ha : a ∈ S) (hb : b ∈ S) (hab : a ≠ b) :
+    @line Y (ofLineFamily ℒ hL1 hL2) a b = S := by
+  ext x
+  constructor
+  · intro hx
+    rcases hx.2 hab with ⟨S', hS', ha', hx', hb'⟩
+    have hEq : S' = S := (hL1 a b hab).unique ⟨hS', ha', hb'⟩ ⟨hS, ha, hb⟩
+    exact hEq ▸ hx'
+  · intro hx
+    exact ⟨fun h => (hab h).elim, fun _ => ⟨S, hS, ha, hx, hb⟩⟩
+
+/-- Theorem 1.2.10 (Converse, line family): The lines of `ofLineFamily ℒ` are precisely `ℒ`. -/
+theorem ofLineFamily_isLine_iff {Y : Type u} (ℒ : Set (Set Y))
+    (hL1 : ∀ x y : Y, x ≠ y → ∃! S ∈ ℒ, x ∈ S ∧ y ∈ S)
+    (hL2 : ∀ S ∈ ℒ, ∃ x y : Y, x ≠ y ∧ x ∈ S ∧ y ∈ S) (S : Set Y) :
+    @IsLine Y (ofLineFamily ℒ hL1 hL2) S ↔ S ∈ ℒ := by
+  constructor
+  · rintro ⟨a, b, hab, rfl⟩
+    rcases (hL1 a b hab).exists with ⟨T, hT, ha, hb⟩
+    rwa [ofLineFamily_line_eq ℒ hL1 hL2 hT ha hb hab]
+  · intro hS
+    rcases hL2 S hS with ⟨a, b, hab, ha, hb⟩
+    exact ⟨a, b, hab, (ofLineFamily_line_eq ℒ hL1 hL2 hS ha hb hab).symm⟩
+
 end Liner

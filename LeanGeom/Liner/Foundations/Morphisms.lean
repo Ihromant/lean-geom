@@ -1,5 +1,6 @@
 import LeanGeom.Liner.Foundations.Flat
 import Mathlib.CategoryTheory.Category.Basic
+import Mathlib.Data.List.TFAE
 
 /-!
 # Flat Relations, Liner Morphisms, and the Category of Liners (§1.6–1.7)
@@ -30,6 +31,156 @@ def IsFlatRel (R : Set (X × Y)) : Prop :=
 def IsFlatFun (f : X → Y) : Prop :=
   (∀ A : Set X, IsFlat A → IsFlat (f '' A)) ∧
   (∀ B : Set Y, IsFlat B → IsFlat (f ⁻¹' B))
+
+/-- Proposition 1.6.2: A partial injection `F ⊆ X × Y` is flat iff its domain `Prod.fst '' F`
+    is flat in `X` and for every line `L ⊆ Prod.fst '' F`, its image `{y | ∃ x ∈ L, (x, y) ∈ F}`
+    is a line in `Y`. -/
+theorem isFlatRel_iff_of_injective_rel {F : Set (X × Y)}
+    (hfun : ∀ x y₁ y₂, (x, y₁) ∈ F → (x, y₂) ∈ F → y₁ = y₂)
+    (hinj : ∀ x₁ x₂ y, (x₁, y) ∈ F → (x₂, y) ∈ F → x₁ = x₂) :
+    IsFlatRel F ↔
+      IsFlat (Prod.fst '' F) ∧
+      ∀ L : Set X, IsLine L → L ⊆ Prod.fst '' F → IsLine {y : Y | ∃ x ∈ L, (x, y) ∈ F} := by
+  have hdom_eq : Prod.fst '' F = {x : X | ∃ y ∈ (Set.univ : Set Y), (x, y) ∈ F} := by
+    ext x; simp only [mem_image, Prod.exists, exists_and_right, exists_eq_right, mem_ofPred_eq,
+      mem_univ, true_and]
+  constructor
+  · intro hF
+    refine ⟨?_, ?_⟩
+    · rw [hdom_eq]
+      exact hF.2 Set.univ (fun _ _ _ _ _ _ => trivial)
+    · rintro L ⟨x, y, hxy, rfl⟩ hLdom
+      rcases hLdom (refl_left x y) with ⟨⟨x', a⟩, hxa, rfl⟩
+      rcases hLdom (refl_right _ y) with ⟨⟨y', b⟩, hyb, rfl⟩
+      have hab : a ≠ b := fun h => hxy (hinj x' y' a hxa (h ▸ hyb))
+      refine ⟨a, b, hab, Subset.antisymm ?_ ?_⟩
+      · rintro c ⟨w, hw, hwc⟩
+        have hP : IsFlat {u : X | ∃ v ∈ line a b, (u, v) ∈ F} :=
+          hF.2 (line a b) (isFlat_of_isLine ⟨a, b, hab, rfl⟩)
+        rcases hP x' ⟨a, refl_left a b, hxa⟩ y' ⟨b, refl_right a b, hyb⟩ hw with ⟨v, hv, hwv⟩
+        exact (hfun w c v hwc hwv) ▸ hv
+      · exact hF.1 (line x' y') (isFlat_of_isLine ⟨x', y', hxy, rfl⟩)
+          a ⟨x', refl_left x' y', hxa⟩ b ⟨y', refl_right x' y', hyb⟩
+  · rintro ⟨hdom, hlines⟩
+    refine ⟨?_, ?_⟩
+    · intro A hA a ⟨x, hxA, hxa⟩ b ⟨y, hyA, hyb⟩
+      by_cases hab : a = b
+      · subst hab; rw [line_self]; exact singleton_subset_iff.mpr ⟨x, hxA, hxa⟩
+      · have hxy : x ≠ y := fun h => hab (hfun x a b hxa (h ▸ hyb))
+        have hLdom : line x y ⊆ Prod.fst '' F :=
+          hdom x ⟨(x, a), hxa, rfl⟩ y ⟨(y, b), hyb, rfl⟩
+        rcases hlines (line x y) ⟨x, y, hxy, rfl⟩ hLdom with ⟨u, v, _, hEq⟩
+        have haS : a ∈ line u v := hEq ▸ ⟨x, refl_left x y, hxa⟩
+        have hbS : b ∈ line u v := hEq ▸ ⟨y, refl_right x y, hyb⟩
+        rw [line_eq_of_mem haS hbS hab, ← hEq]
+        rintro z ⟨w, hw, hwz⟩
+        exact ⟨w, hA x hxA y hyA hw, hwz⟩
+    · intro B hB x ⟨a, haB, hxa⟩ y ⟨b, hbB, hyb⟩
+      by_cases hxy : x = y
+      · subst hxy; rw [line_self]; exact singleton_subset_iff.mpr ⟨a, haB, hxa⟩
+      · have hab : a ≠ b := fun h => hxy (hinj x y a hxa (h ▸ hyb))
+        have hLdom : line x y ⊆ Prod.fst '' F :=
+          hdom x ⟨(x, a), hxa, rfl⟩ y ⟨(y, b), hyb, rfl⟩
+        rcases hlines (line x y) ⟨x, y, hxy, rfl⟩ hLdom with ⟨u, v, _, hEq⟩
+        have haS : a ∈ line u v := hEq ▸ ⟨x, refl_left x y, hxa⟩
+        have hbS : b ∈ line u v := hEq ▸ ⟨y, refl_right x y, hyb⟩
+        have hSsub : {z : Y | ∃ w ∈ line x y, (w, z) ∈ F} ⊆ B := by
+          rw [hEq, ← line_eq_of_mem haS hbS hab]
+          exact hB a haB b hbB
+        intro w hw
+        rcases hLdom hw with ⟨⟨w', z⟩, hwz, rfl⟩
+        exact ⟨z, hSsub ⟨w', hw, hwz⟩, hwz⟩
+
+/-- Corollary 1.6.3: Any bijection between two lines `L₁ ⊆ X` and `L₂ ⊆ Y` is a flat relation. -/
+theorem isFlatRel_of_line_bijection {F : Set (X × Y)}
+    (hfun : ∀ x y₁ y₂, (x, y₁) ∈ F → (x, y₂) ∈ F → y₁ = y₂)
+    (hinj : ∀ x₁ x₂ y, (x₁, y) ∈ F → (x₂, y) ∈ F → x₁ = x₂)
+    (hdom : IsLine (Prod.fst '' F)) (hrng : IsLine (Prod.snd '' F)) :
+    IsFlatRel F := by
+  rw [isFlatRel_iff_of_injective_rel hfun hinj]
+  refine ⟨isFlat_of_isLine hdom, ?_⟩
+  rintro L ⟨a, b, hab, rfl⟩ hLdom
+  rcases hdom with ⟨u, v, _, hdom_eq⟩
+  have hLeq : line a b = Prod.fst '' F := by
+    rw [hdom_eq]
+    exact line_eq_of_mem (hdom_eq ▸ hLdom (refl_left a b)) (hdom_eq ▸ hLdom (refl_right a b)) hab
+  have hImg : {y : Y | ∃ x ∈ line a b, (x, y) ∈ F} = Prod.snd '' F := by
+    rw [hLeq]
+    ext y
+    constructor
+    · rintro ⟨x, _, hxy⟩; exact ⟨(x, y), hxy, rfl⟩
+    · rintro ⟨⟨x, y'⟩, hxy, rfl⟩; exact ⟨x, ⟨(x, y'), hxy, rfl⟩, hxy⟩
+  rwa [hImg]
+
+/-- Theorem 1.6.4: For a bijective function `f : X → Y`, the following are equivalent:
+    (1) `f` is a flat function;
+    (2) `f` is a liner isomorphism (`∀ x y z, L (f x) (f y) (f z) ↔ L x y z`);
+    (3) for every line `S` in `X`, `f '' S` is a line in `Y`;
+    (4) for every line `T` in `Y`, `f ⁻¹' T` is a line in `X`. -/
+theorem isFlatFun_tfae_of_bijective {f : X → Y} (hf : Function.Bijective f) :
+    List.TFAE [
+      IsFlatFun f,
+      ∀ x y z : X, L (f x) (f y) (f z) ↔ L x y z,
+      ∀ S : Set X, IsLine S → IsLine (f '' S),
+      ∀ T : Set Y, IsLine T → IsLine (f ⁻¹' T)
+    ] := by
+  tfae_have 1 → 3 := by
+    rintro hflat S ⟨x, y, hxy, rfl⟩
+    have hfxy : f x ≠ f y := fun h => hxy (hf.1 h)
+    refine ⟨f x, f y, hfxy, Subset.antisymm ?_ ?_⟩
+    · rintro _ ⟨w, hw, rfl⟩
+      exact hflat.2 (line (f x) (f y)) (isFlat_of_isLine ⟨f x, f y, hfxy, rfl⟩)
+        x (refl_left (f x) (f y)) y (refl_right (f x) (f y)) hw
+    · exact hflat.1 (line x y) (isFlat_of_isLine ⟨x, y, hxy, rfl⟩)
+        (f x) ⟨x, refl_left x y, rfl⟩ (f y) ⟨y, refl_right x y, rfl⟩
+  tfae_have 3 → 2 := by
+    intro h3 x y z
+    by_cases hxz : x = z
+    · subst hxz
+      exact ⟨fun h => (hf.1 (identity h)) ▸ refl_left x x,
+        fun h => (identity h) ▸ refl_left (f x) (f x)⟩
+    · rcases h3 (line x z) ⟨x, z, hxz, rfl⟩ with ⟨u, v, _, hEq⟩
+      have hfxz : f x ≠ f z := fun h => hxz (hf.1 h)
+      have hline : line (f x) (f z) = f '' line x z := by
+        rw [hEq]
+        exact line_eq_of_mem (hEq ▸ ⟨x, refl_left x z, rfl⟩) (hEq ▸ ⟨z, refl_right x z, rfl⟩) hfxz
+      change f y ∈ line (f x) (f z) ↔ y ∈ line x z
+      rw [hline, hf.1.mem_set_image]
+  tfae_have 2 → 4 := by
+    rintro h2 T ⟨u, v, huv, rfl⟩
+    rcases hf.2 u with ⟨x, rfl⟩
+    rcases hf.2 v with ⟨y, rfl⟩
+    have hxy : x ≠ y := fun h => huv (h ▸ rfl)
+    refine ⟨x, y, hxy, ?_⟩
+    ext z
+    exact h2 x z y
+  tfae_have 4 → 1 := by
+    intro h4
+    refine ⟨?_, ?_⟩
+    · intro A hA a ⟨x, hxA, hxa⟩ b ⟨y, hyA, hyb⟩
+      by_cases hab : a = b
+      · subst hab; rw [line_self]; exact singleton_subset_iff.mpr ⟨x, hxA, hxa⟩
+      · have hxy : x ≠ y := fun h => hab (hxa.symm.trans (h ▸ hyb))
+        rcases h4 (line a b) ⟨a, b, hab, rfl⟩ with ⟨u, v, _, hEq⟩
+        have hpre : f ⁻¹' line a b = line x y := by
+          rw [hEq]
+          exact (line_eq_of_mem (hEq ▸ hxa.symm ▸ refl_left a b)
+            (hEq ▸ hyb.symm ▸ refl_right a b) hxy).symm
+        intro z hz
+        rcases hf.2 z with ⟨w, rfl⟩
+        exact ⟨w, hA x hxA y hyA (hpre ▸ hz), rfl⟩
+    · intro B hB x hx y hy
+      by_cases hxy : x = y
+      · subst hxy; rw [line_self]; exact singleton_subset_iff.mpr hx
+      · have hfxy : f x ≠ f y := fun h => hxy (hf.1 h)
+        rcases h4 (line (f x) (f y)) ⟨f x, f y, hfxy, rfl⟩ with ⟨u, v, _, hEq⟩
+        have hpre : f ⁻¹' line (f x) (f y) = line x y := by
+          rw [hEq]
+          exact (line_eq_of_mem (hEq ▸ refl_left (f x) (f y))
+            (hEq ▸ refl_right (f x) (f y)) hxy).symm
+        rw [← hpre]
+        exact preimage_mono (hB (f x) hx (f y) hy)
+  tfae_finish
 
 /-- A liner morphism preserves the line relation `L`. -/
 structure LinerHom (X : Type u) (Y : Type v) [Liner X] [Liner Y] where
