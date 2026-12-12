@@ -975,8 +975,8 @@ theorem isRegular_flatHull_union_three_parallel_lines
         (fun h => midpoint_ne_right hStS hxy (Subtype.ext h))).symm
   have hDist : ∀ x y z : X,
       midpoint hSt x (midpoint hSt y z) = midpoint hSt (midpoint hSt x y) (midpoint hSt x z) :=
-    ((hall_steiner_tfae hSt).out 1 2).mp hHall
-  have hHallS : IsHall S := ((hall_steiner_tfae hStS).out 2 1).mp (fun x y z => by
+    ((hall_steiner_tfae hSt).out 1 3).mp hHall
+  have hHallS : IsHall S := ((hall_steiner_tfae hStS).out 3 1).mp (fun x y z => by
     apply Subtype.ext
     simp only [hmidS]
     exact hDist x.1 y.1 z.1)
@@ -1017,7 +1017,7 @@ theorem isRegular_flatHull_union_three_parallel_lines
   change IsLoopOp op e at hLoop
   change HasExpThreeOp op e at hExp3
   have hMoufAll : ∀ x : X, IsMoufangOp (steinerLoopOp hSt x) :=
-    ((hall_steiner_tfae hSt).out 1 3).mp hHall
+    ((hall_steiner_tfae hSt).out 1 4).mp hHall
   have hMouf : IsMoufangOp op := hMoufAll e
   have heS : e ∈ S := hSeq ▸ subset_flatHull _ (by simp)
   have he_gen : e ∈ subloopGen op {a, b, c} :=

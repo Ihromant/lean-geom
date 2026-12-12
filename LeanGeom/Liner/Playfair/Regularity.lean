@@ -53,147 +53,32 @@ private lemma mk_flat_rank_four_ne_81_of_isLong_four_isPlayfair_isRegular
     {F : Set X} (hF : IsFlat F) (hFrank : rank F = 4) : #F ≠ 81 := by
   have hPar1 : IsKParallel X 1 := isPlayfair_iff_isKParallel_one.mp hPlay
   have hAff : IsAffine X := isAffine_of_isKParallel_one hPar1
+  have hReg : IsRegular X := (isPlayfair_and_isRegular_of_isLong_four_isAffine h4 hAff).2
+  have hW : IsWeaklyRegular X := (isProregular_and_isWeaklyRegular_of_isRegular hReg).2
   have h3Rk : IsKRanked X 3 :=
     isKRanked_three_of_isKParallel_finite hPar1 Cardinal.natCast_lt_aleph0
   rcases isKBalanced_two_of_isAffine hAff with ⟨μ, hμ⟩
   rcases exists_line_and_point_not_mem_of_three_le_rank hF (by rw [hFrank]; norm_num) with
-    ⟨L, hL, hLF, z, hzF, hzL⟩
+    ⟨L, hL, hLF, _, _, _⟩
   have h4μ : (4 : Cardinal.{u}) ≤ μ := hμ.mk_line hL ▸ h4 L hL
+  have hF_card :=
+    (isBalanced_of_isWeaklyRegular_isKRanked_three_isKBalanced_two_isKParallel
+      hW h3Rk hμ hPar1).2 4 (by norm_num) F hF (by simpa using hFrank)
   intro hF81
   by_cases hμ_fin : μ < ℵ₀
   · rcases Cardinal.lt_aleph0.mp hμ_fin with ⟨m, rfl⟩
     have hm4 : 4 ≤ m := by exact_mod_cast h4μ
-    rcases hL.exists_two_ne with ⟨o, hoL, a, haL, hoa⟩
-    have hoF : o ∈ F := hLF hoL
-    -- First, (m - 1) ∣ 80 from #F = 1 + #(linesInThrough F o) * (m - 1)
-    have hF_eq : #F = 1 + #(linesInThrough F o) * ((m - 1 : ℕ) : Cardinal.{u}) := by
-      rw [mk_flat_eq_one_add_mul_linesInThrough hμ hF hoF, cardSubOne_nat]
-    have hlin_fin : #(linesInThrough F o) < ℵ₀ := by
-      by_contra hinf; push Not at hinf
-      have h1le : (1 : Cardinal.{u}) ≤ ((m - 1 : ℕ) : Cardinal.{u}) := by
-        exact_mod_cast (by omega : 1 ≤ m - 1)
-      have hFinf : ℵ₀ ≤ #F := by
-        rw [hF_eq]
-        exact le_trans hinf (le_trans
-          (by simpa only [mul_one] using mul_le_mul' le_rfl h1le) le_add_self)
-      rw [hF81] at hFinf
-      exact not_lt_of_ge hFinf Cardinal.natCast_lt_aleph0
-    rcases Cardinal.lt_aleph0.mp hlin_fin with ⟨k, hk⟩
-    rw [hF81, hk] at hF_eq
-    have h81_nat : 81 = 1 + k * (m - 1) := by exact_mod_cast hF_eq
-    have hm5 : 5 ≤ m := by
-      by_contra hlt
-      have hm_eq : m = 4 := by omega
-      subst hm_eq; omega
-    -- Second, construct m + 1 planes through a line L₀ = line o w meeting only along L₀
-    set P : Set X := flatHull (insert z L)
-    have hP : IsPlane P := isPlane_flatHull_insert hL hzL
-    have hLP : L ⊆ P := Subset.trans (subset_insert z L) (subset_flatHull _)
-    have hoP : o ∈ P := hLP hoL
-    have hPF : P ⊆ F := flatHull_minimal hF (insert_subset hzF hLF)
-    have hw_ex : ∃ w ∈ F, w ∉ P := by
-      by_contra h; push Not at h
-      have hEq : F = P := Subset.antisymm h hPF
-      rw [hEq, hP.2] at hFrank; norm_num at hFrank
-    rcases hw_ex with ⟨w, hwF, hwP⟩
-    have how : o ≠ w := fun h => hwP (h ▸ hoP)
-    set L₀ : Set X := line o w
-    have hL₀ : IsLine L₀ := ⟨o, w, how, rfl⟩
-    have hL₀F : L₀ ⊆ F := hF o hoF w hwF
-    have hL₀_card : #L₀ = (m : Cardinal.{u}) := hμ.mk_line hL₀
-    have hBal3 := isKBalancedWith_three_of_isKBalancedWith_two_and_isKParallel hμ hPar1
-    have hPlane_card : ∀ Q : Set X, IsPlane Q → #Q = ((m * m : ℕ) : Cardinal.{u}) := by
-      intro Q hQ
-      have h := hBal3 Q hQ.1 hQ.2
-      rw [cardSubOne_nat] at h
-      rw [h]
-      have hnat : 1 + (1 + m) * (m - 1) = m * m := by
-        zify [show 1 ≤ m by omega]; ring
-      exact_mod_cast hnat
-    have hP_lines : #(linesInThrough P o) = ((m + 1 : ℕ) : Cardinal.{u}) := by
-      have h1 : 1 + #(linesInThrough P o) * ((m - 1 : ℕ) : Cardinal.{u}) =
-          1 + ((m + 1 : ℕ) : Cardinal.{u}) * ((m - 1 : ℕ) : Cardinal.{u}) := by
-        rw [← cardSubOne_nat m, ← mk_flat_eq_one_add_mul_linesInThrough hμ hP.1 hoP,
-          hBal3 P hP.1 hP.2, cardSubOne_nat]
-        push_cast; ring
-      exact cardinal_one_add_mul_right_cancel
-        (by exact_mod_cast (by omega : m - 1 ≠ 0)) h1 (Or.inl Cardinal.natCast_lt_aleph0)
-    let Q : linesInThrough P o → Set X := fun M => flatHull (insert w M.1)
-    have hQ_plane : ∀ M : linesInThrough P o, IsPlane (Q M) := fun M =>
-      isPlane_flatHull_insert M.2.1 (fun hwM => hwP (M.2.2.2 hwM))
-    have hL₀_sub_Q : ∀ M : linesInThrough P o, L₀ ⊆ Q M := fun M =>
-      (hQ_plane M).1 o (subset_flatHull _ (Or.inr M.2.2.1)) w (subset_flatHull _ (Or.inl rfl))
-    have hQ_sub_F : ∀ M : linesInThrough P o, Q M ⊆ F := fun M =>
-      flatHull_minimal hF (insert_subset hwF (M.2.2.2.trans hPF))
-    have hQ_disj : ∀ M₁ M₂ : linesInThrough P o, M₁ ≠ M₂ →
-        Disjoint (Q M₁ \ L₀) (Q M₂ \ L₀) := by
-      intro M₁ M₂ hne
-      rw [Set.disjoint_left]
-      intro t ⟨ht1, htL₀⟩ ⟨ht2, _⟩
-      have hQ1_eq : Q M₁ = flatHull (insert t L₀) :=
-        plane_eq_flatHull_insert_of_isKRanked_three h3Rk (hQ_plane M₁) hL₀ (hL₀_sub_Q M₁) ht1 htL₀
-      have hQ2_eq : Q M₂ = flatHull (insert t L₀) :=
-        plane_eq_flatHull_insert_of_isKRanked_three h3Rk (hQ_plane M₂) hL₀ (hL₀_sub_Q M₂) ht2 htL₀
-      have hQeq : Q M₁ = Q M₂ := hQ1_eq.trans hQ2_eq.symm
-      have hMne : M₁.1 ≠ M₂.1 := fun h => hne (Subtype.ext h)
-      rcases M₁.2.1.exists_mem_not_mem_of_ne M₂.2.1 hMne with ⟨u, huM₁, huM₂⟩
-      have hPeq : P = flatHull (insert u M₂.1) :=
-        plane_eq_flatHull_insert_of_isKRanked_three h3Rk hP M₂.2.1 M₂.2.2.2 (M₁.2.2.2 huM₁) huM₂
-      have hPsub : P ⊆ Q M₂ := by
-        rw [hPeq]
-        exact flatHull_minimal (hQ_plane M₂).1
-          (insert_subset (hQeq ▸ subset_flatHull _ (Or.inr huM₁))
-            (Subset.trans (subset_insert w M₂.1) (subset_flatHull _)))
-      have hPQ : P = Q M₂ :=
-        h3Rk P (Q M₂) hP.1 (hQ_plane M₂).1 hPsub (hP.2.trans (hQ_plane M₂).2.symm)
-          (hP.2 ▸ Cardinal.natCast_lt_aleph0) (le_of_eq hP.2)
-      exact hwP (hPQ ▸ subset_flatHull _ (Or.inl rfl))
-    have hQdiff_card : ∀ M : linesInThrough P o,
-        #(Q M \ L₀ : Set X) = ((m * m - m : ℕ) : Cardinal.{u}) := by
-      intro M
-      have hsplit : #(Q M \ L₀ : Set X) + (m : Cardinal.{u}) = ((m * m : ℕ) : Cardinal.{u}) := by
-        rw [← hL₀_card, ← Cardinal.mk_union_of_disjoint disjoint_sdiff_self_left,
-          Set.sdiff_union_of_subset (hL₀_sub_Q M), hPlane_card (Q M) (hQ_plane M)]
-      have hfin : #(Q M \ L₀ : Set X) < ℵ₀ :=
-        lt_of_le_of_lt (Cardinal.mk_le_mk_of_subset sdiff_subset)
-          (hPlane_card (Q M) (hQ_plane M) ▸ Cardinal.natCast_lt_aleph0)
-      rcases Cardinal.lt_aleph0.mp hfin with ⟨d, hd⟩
-      rw [hd] at hsplit ⊢
-      have hd_nat : d + m = m * m := by exact_mod_cast hsplit
-      exact_mod_cast (by omega : d = m * m - m)
-    -- Inject (linesInThrough P o) × ULift (Fin (m * m - m)) into F \ L₀
-    have heq_equiv : ∀ M : linesInThrough P o,
-        Nonempty (ULift.{u} (Fin (m * m - m)) ≃ (Q M \ L₀ : Set X)) := fun M =>
-      Cardinal.eq.mp (by rw [hQdiff_card M]; simp)
-    let e : ∀ M : linesInThrough P o, ULift.{u} (Fin (m * m - m)) ≃ (Q M \ L₀ : Set X) :=
-      fun M => Classical.choice (heq_equiv M)
-    let f : linesInThrough P o × ULift.{u} (Fin (m * m - m)) → (F \ L₀ : Set X) :=
-      fun ⟨M, i⟩ => ⟨(e M i).1, hQ_sub_F M (e M i).2.1, (e M i).2.2⟩
-    have hf_inj : Function.Injective f := by
-      rintro ⟨M₁, i₁⟩ ⟨M₂, i₂⟩ heq
-      have hval : (e M₁ i₁).1 = (e M₂ i₂).1 := congrArg Subtype.val heq
-      have hM : M₁ = M₂ := by
-        by_contra hne
-        exact Set.disjoint_left.mp (hQ_disj M₁ M₂ hne) (e M₁ i₁).2 (hval ▸ (e M₂ i₂).2)
-      subst hM
-      exact Prod.ext rfl ((e M₁).injective (Subtype.ext hval))
-    have hFdiff_ge : (((m + 1) * (m * m - m) : ℕ) : Cardinal.{u}) ≤ #(F \ L₀ : Set X) := by
-      calc (((m + 1) * (m * m - m) : ℕ) : Cardinal.{u})
-          = #(linesInThrough P o) * #(ULift.{u} (Fin (m * m - m))) := by
-              rw [hP_lines]; simp
-        _ = #(linesInThrough P o × ULift.{u} (Fin (m * m - m))) := by
-              simp [Cardinal.mk_prod]
-        _ ≤ #(F \ L₀ : Set X) := Cardinal.mk_le_of_injective hf_inj
-    have hF_ge : (((m + 1) * (m * m - m) + m : ℕ) : Cardinal.{u}) ≤ #F := by
-      rw [← Set.sdiff_union_of_subset hL₀F,
-        Cardinal.mk_union_of_disjoint disjoint_sdiff_self_left, hL₀_card, Nat.cast_add]
-      exact add_le_add hFdiff_ge le_rfl
-    rw [hF81] at hF_ge
-    have h81_ge : (m + 1) * (m * m - m) + m ≤ 81 := by exact_mod_cast hF_ge
-    have h125 : 125 ≤ (m + 1) * (m * m - m) + m := by
-      zify [show m ≤ m * m by nlinarith]
-      nlinarith
-    omega
+    rw [hF81, cardSubOne_nat, Finset.sum_range_succ, Finset.sum_range_succ,
+          Finset.sum_range_one, pow_zero, pow_one] at hF_card
+    have hnat : 81 = 1 + (m - 1) * (1 + (1 + (m - 1)) + (1 + (m - 1)) ^ 2) := by
+      exact_mod_cast hF_card
+    have hcube : 1 + (m - 1) * (1 + (1 + (m - 1)) + (1 + (m - 1)) ^ 2) = m ^ 3 := by
+      zify [show 1 ≤ m by omega]; ring
+    rw [hcube] at hnat
+    have : m = 4 ∨ 5 ≤ m := by omega
+    rcases this with rfl | hm5
+    · norm_num at hnat
+    · have : 5 ^ 3 ≤ m ^ 3 := Nat.pow_le_pow_left hm5 3; omega
   · push Not at hμ_fin
     have hFinf : ℵ₀ ≤ #F :=
       hμ_fin.trans (hμ.mk_line hL ▸ Cardinal.mk_le_mk_of_subset hLF)

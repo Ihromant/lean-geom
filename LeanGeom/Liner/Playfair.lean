@@ -3,9 +3,10 @@ import LeanGeom.Liner.Playfair.Steiner
 import LeanGeom.Liner.Playfair.CommMoufang
 import LeanGeom.Liner.Playfair.Hall
 import LeanGeom.Liner.Playfair.Regularity
+import LeanGeom.Liner.Playfair.Teirlinck
 
 /-!
-# Regularity of Affine and Playfair Liners (Chapter 4, §4.1–4.5)
+# Regularity of Affine and Playfair Liners (Chapter 4, §4.1–4.6)
 
 Barrel module re-exporting `LeanGeom.Liner.Playfair.*`.
 All declarations live in `namespace Liner`. Liner results take `{X : Type u} [Liner X]`;
@@ -47,9 +48,10 @@ magma/loop definitions (`Steiner`, `CommMoufang`) take `{M : Type u}` and `op : 
   - `IsSteiner X := IsKBalancedWith X 2 3` (Def 4.2.1); `IsSteiner.isLong_three (hS) : IsLong X 3`
   - `isProaffine_of_isSteiner (hS) : IsProaffine X` (Ex 4.2.2)
   - `isAffine_iff_isInjective_of_isSteiner (hS) : IsAffine X ↔ IsInjective X` (Ex 4.2.3)
-  - `exists_affine_steiner_subliner_of_isLong_aleph0_plane`
-    `(hInf) (hPlane) {r} (hr : r = 3 ∨ r = ℵ₀) :`
-    `∃ Y : Set X, IsAffine Y ∧ IsSteiner Y ∧ #Y = ℵ₀ ∧ rank (Set.univ : Set Y) = r` (Cor 4.2.4)
+  - `exists_affine_steiner_subliner_of_isLong_aleph0_plane (hInf : IsLong X ℵ₀)`
+    `(hPlane : IsPlaneLiner X) : ∃ Y : Set X, IsBalanced Y ∧ IsAffine Y ∧ IsSteiner Y ∧`
+    `#Y = ℵ₀ ∧ rank (Set.univ : Set Y) = ℵ₀ ∧ ∀ κ : Cardinal.{u}, 3 ≤ κ → IsKBalancedWith Y κ ℵ₀`
+    (Cor 4.2.4)
   - `card_mod_six_of_finite_isSteiner [Finite X] [Nonempty X] (hS) :`
     `∃ n : ℕ, #X = n ∧ (n % 6 = 1 ∨ n % 6 = 3)` (Cor 4.2.5)
   - `steiner_plane_card_seven_or_nine (hS) (h3Reg) {P} (hP : IsPlane P) :`
@@ -141,7 +143,10 @@ magma/loop definitions (`Steiner`, `CommMoufang`) take `{M : Type u}` and `op : 
 - `mk_flatHull_triple_eq_nine_of_isMoufang (hS) {e x y} (hM) (hex : e ≠ x) (hy : y ∉ line e x) :`
   `#(flatHull {e, x, y}) = 9` (Claim 4.4.4)
 - `hall_steiner_tfae (hS) :` (Thm 4.4.3)
-  `[IsHall X, IsSelfDistribOp (midpoint hS), ∀ e : X, IsMoufangOp (steinerLoopOp hS e)]`
+  1. `IsHall X`
+  2. `∀ x : X, ∀ L : Set X, IsLine L → IsLine (midpoint hS x '' L)`
+  3. `IsSelfDistribOp (midpoint hS)`
+  4. `∀ e : X, IsMoufangOp (steinerLoopOp hS e)`
 - `mk_flatHull_quad_eq_27_of_isHall (hH) (h4 : IsKRanked X 4 ∨ IsKBalanced X 4) {e a b c}`
 `(hr : rank {e, a, b, c} = 4) : #(flatHull {e, a, b, c}) = 27` (Claim 4.4.6)
 - `hall_regular_tfae (hH) :` (Thm 4.4.5)
@@ -166,4 +171,37 @@ magma/loop definitions (`Steiner`, `CommMoufang`) take `{M : Type u}` and `op : 
 - `isAffine_and_isRegular_iff_unique_parallel_quad :` (Ex 4.5.5)
   `(IsAffine X ∧ IsRegular X) ↔ ∀ o x y z, ∀ p ∈ flatHull {o, x, y, z} \ flatHull {o, x, y},`
   `∃! q, q ∈ line o z ∧ line p q ∩ flatHull {o, x, y} = ∅`
+
+## `Teirlinck` (§4.6 & global Thm 4.2.7)
+- `exists_projective_and_nonprojective_plane_inter_line (h3Rk : IsKRanked X 3)`
+  `(hNotProj : ¬ IsProjective X) {P : Set X} (hP : IsPlane P) (hPproj : IsProjective P) :`
+  `∃ P' A' : Set X, IsPlane P' ∧ IsPlane A' ∧ IsProjective P' ∧ ¬ IsProjective A' ∧`
+  `IsLine (P' ∩ A')` (Lem 4.6.2)
+- `isSteiner_of_planes_proj_or_playfair_of_not (h3 : IsLong X 3)`
+  `(hPlanes : ∀ P : Set X, IsPlane P → IsProjective P ∨ IsPlayfair P)`
+  `(hNotProj : ¬ IsProjective X) (hNotPlay : ¬ IsPlayfair X) : IsSteiner X` (Lem 4.6.3)
+- `plane_isPlayfair_tfae_of_isSteiner (hS : IsSteiner X)`
+  `(hPlanes : ∀ P : Set X, IsPlane P → IsProjective P ∨ IsPlayfair P) {P : Set X} (hP : IsPlane P):`
+  (Lem 4.6.4)
+  1. `IsPlayfair P`
+  2. `∀ L : Set X, IsLine L → L ⊆ P → ∀ a ∈ P, IsLine (midpoint hS a '' L)`
+  3. `∃ L : Set X, IsLine L ∧ L ⊆ P ∧ ∃ a ∈ P \ L, IsLine (midpoint hS a '' L)`
+- `midpoint_image_proj_plane_tfae (hS : IsSteiner X)`
+  `(hPlanes : ∀ P : Set X, IsPlane P → IsProjective P ∨ IsPlayfair P)`
+  `{P : Set X} (hP : IsPlane P) (hPproj : IsProjective P) {a : X} (haP : a ∉ P) :` (Lem 4.6.5)
+  1. `IsFlat (midpoint hS a '' P)`
+  2. `IsPlane (midpoint hS a '' P) ∧ IsProjective (midpoint hS a '' P)`
+  3. `∀ L : Set X, IsLine L → L ⊆ P → IsLine (midpoint hS a '' L)`
+  4. `∃ L : Set X, IsLine L ∧ L ⊆ P ∧ IsLine (midpoint hS a '' L)`
+- `isProjective_or_isPlayfair_iff_forall_isPlane (h3 : IsLong X 3) :`
+  `(IsProjective X ∨ IsPlayfair X) ↔ ∀ P : Set X, IsPlane P → IsProjective P ∨ IsPlayfair P`
+  (Thm 4.6.1)
+- `isKParallel_zero_or_one_of_isSteiner_isKRegular_three (hS : IsSteiner X)`
+  `(h3Reg : IsKRegular X 3) : (IsKParallel X 0 ∨ IsKParallel X 1) ∧ (IsProjective X ∨ IsPlayfair X)`
+  (Thm 4.2.7)
+- `isKBalanced_three_and_isKParallel_zero_or_one_of_isProclus (hPro : IsProclus X)`
+  `(hBal2 : IsKBalanced X 2) (hLF : LineFinite X) :`
+  `IsKBalanced X 3 ∧ (IsKParallel X 0 ∨ IsKParallel X 1)` (Cor 4.6.6)
+- `isRegular_of_isLong_four_isProclus_isKBalanced_two_lineFinite (h4 : IsLong X 4)`
+  `(hPro : IsProclus X) (hBal2 : IsKBalanced X 2) (hLF : LineFinite X) : IsRegular X` (Cor 4.6.7)
 -/

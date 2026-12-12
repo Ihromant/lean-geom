@@ -60,29 +60,6 @@ theorem isHall_iff_isSteiner_and_isPlayfair :
 
 /-! ### Algebraic characterization of Hall liners (Theorem 4.4.3 & Claim 4.4.4) -/
 
-omit [Liner X] in
-/-- Helper: in a finite set `P` of cardinality `9`, the union of three pairwise disjoint
-3-element subsets equals `P`. -/
-private lemma eq_union_three_of_mk_nine {P A B C : Set X}
-    (hP : #P = 9) (hAP : A ⊆ P) (hBP : B ⊆ P) (hCP : C ⊆ P)
-    (hA : #A = 3) (hB : #B = 3) (hC : #C = 3)
-    (hAB : Disjoint A B) (hAC : Disjoint A C) (hBC : Disjoint B C) :
-    P = A ∪ B ∪ C := by
-  have hsub : A ∪ B ∪ C ⊆ P := union_subset (union_subset hAP hBP) hCP
-  have hcard : #(A ∪ B ∪ C : Set X) = 9 := by
-    rw [Cardinal.mk_union_of_disjoint (Disjoint.union_left hAC hBC),
-      Cardinal.mk_union_of_disjoint hAB, hA, hB, hC]
-    norm_num
-  apply Subset.antisymm _ hsub
-  intro x hxP
-  by_contra hx_not
-  have hfin : P.Finite :=
-    Cardinal.lt_aleph0_iff_set_finite.mp (hP ▸ Cardinal.natCast_lt_aleph0)
-  have hsub' : A ∪ B ∪ C ⊆ P \ {x} := fun z hz => ⟨hsub hz, fun hzx => hx_not (hzx ▸ hz)⟩
-  have h9le : (9 : Cardinal.{u}) ≤ #(P \ {x} : Set X) :=
-    hcard ▸ Cardinal.mk_le_mk_of_subset hsub'
-  exact not_lt_of_ge h9le (hP ▸ mk_diff_singleton_lt hxP hfin)
-
 /-- **Claim 4.4.4**: If `X` is a Steiner liner such that `X_e` is Moufang, then for any
 `x ≠ e` and `y ∉ line e x`, the plane `flatHull {e, x, y}` has cardinality `9`. -/
 theorem mk_flatHull_triple_eq_nine_of_isMoufang (hS : IsSteiner X) {e x y : X}
@@ -231,193 +208,96 @@ theorem mk_flatHull_triple_eq_nine_of_isMoufang (hS : IsSteiner X) {e x y : X}
 
 /-- **Theorem 4.4.3**: For a Steiner liner `X`, the following are equivalent:
 (1) `X` is Hall;
-(2) the midpoint operation on `X` is self-distributive;
-(3) for every `e : X`, the commutative loop `X_e` is Moufang. -/
+(2) for any `x : X` and line `L`, the set `midpoint hS x '' L` is a line;
+(3) the midpoint operation on `X` is self-distributive;
+(4) for every `e : X`, the commutative loop `X_e` is Moufang. -/
 theorem hall_steiner_tfae (hS : IsSteiner X) :
     List.TFAE
       [ IsHall X
+      , ∀ x : X, ∀ L : Set X, IsLine L → IsLine (midpoint hS x '' L)
       , IsSelfDistribOp (midpoint hS)
       , ∀ e : X, IsMoufangOp (steinerLoopOp hS e) ] := by
-  have h12 : IsHall X → IsSelfDistribOp (midpoint hS) := by
-    intro hH x y z
-    have hPlay : IsPlayfair X := (isHall_iff_isSteiner_and_isPlayfair.mp hH).2
+  have h12 : IsHall X → ∀ x : X, ∀ L : Set X, IsLine L → IsLine (midpoint hS x '' L) := by
+    intro hH x L hL
+    by_cases hxL : x ∈ L
+    · have hEq : midpoint hS x '' L = L := by
+        ext y; constructor
+        · rintro ⟨z, hzL, rfl⟩
+          exact isFlat_of_isLine hL x hxL z hzL (midpoint_mem_line hS x z)
+        · intro hyL
+          exact ⟨midpoint hS x y, isFlat_of_isLine hL x hxL y hyL (midpoint_mem_line hS x y),
+            midpoint_invol hS x y⟩
+      rwa [hEq]
+    · have hPlay : IsPlayfair X := (isHall_iff_isSteiner_and_isPlayfair.mp hH).2
+      have hProclus : IsProclus X := isProclus_of_isPlayfair hPlay
+      set P : Set X := flatHull (insert x L)
+      have hP : IsPlane P := isPlane_flatHull_insert hL hxL
+      have hLP : L ⊆ P := Subset.trans (subset_insert x L) (subset_flatHull _)
+      have hxP : x ∈ P := subset_flatHull _ (Or.inl rfl)
+      rcases hL.exists_two_ne with ⟨a, haL, _, _, _⟩
+      have hxa_P : midpoint hS x a ∈ P :=
+        hP.1 x hxP a (hLP haL) (midpoint_mem_line hS x a)
+      have hxa_not_L : midpoint hS x a ∉ L := fun h =>
+        hxL (midpoint_invol hS a x ▸
+          isFlat_of_isLine hL a haL _ (midpoint_comm hS x a ▸ h) (midpoint_mem_line hS a _))
+      rcases hPlay P L hP hL hLP (midpoint hS x a) ⟨hxa_P, hxa_not_L⟩ with
+        ⟨L', ⟨hL', hxaL', hL'sub⟩, _⟩
+      have hL'P : L' ⊆ P := fun w hw => (hL'sub hw).1
+      have hdisj : Disjoint L L' := Set.disjoint_left.mpr fun _ hw1 hw2 => (hL'sub hw2).2 hw1
+      have hx_not_L' : x ∉ L' := by
+        intro hxL'
+        have hxa : x ≠ a := fun h => hxL (h ▸ haL)
+        have hEq : line x (midpoint hS x a) = L' :=
+          hL'.line_eq hxL' hxaL' (midpoint_ne_left hS hxa).symm
+        have ha_L' : a ∈ L' :=
+          hEq ▸ mem_line_right_of_mem (midpoint_mem_line hS x a) (midpoint_ne_left hS hxa).symm
+        exact Set.disjoint_left.mp hdisj haL ha_L'
+      have hsub : midpoint hS x '' L ⊆ L' := by
+        rintro _ ⟨y, hyL, rfl⟩
+        have hxy : x ≠ y := fun h => hxL (h ▸ hyL)
+        have hinter : ∃! o : X, o ∈ line x y ∩ L := by
+          refine ⟨y, ⟨refl_right x y, hyL⟩, fun o ⟨ho_xy, hoL⟩ => ?_⟩
+          by_contra hoy
+          exact hxL (hL.line_eq hoL hyL hoy ▸ line_eq_of_mem ho_xy (refl_right x y) hoy ▸
+            refl_left x y)
+        rcases proclus_postulate hProclus hP hL hL' ⟨x, y, hxy, rfl⟩ hLP hL'P
+            (hP.1 x hxP y (hLP hyL)) hdisj hinter with ⟨w, ⟨hw_xy, hwL'⟩, _⟩
+        have hwx : w ≠ x := fun h => hx_not_L' (h ▸ hwL')
+        have hwy : w ≠ y := fun h => Set.disjoint_left.mp hdisj hyL (h ▸ hwL')
+        exact midpoint_eq_of_mem hS hw_xy hwx hwy ▸ hwL'
+      have hEq : midpoint hS x '' L = L' := by
+        apply Subset.antisymm hsub
+        intro w hwL'
+        by_contra hw_not
+        have hinj : Function.Injective (midpoint hS x) := fun u v h => by
+          rw [← midpoint_invol hS x u, h, midpoint_invol hS x v]
+        have hcard : #(midpoint hS x '' L) = 3 := by
+          rw [Cardinal.mk_image_eq hinj, hS.mk_line hL]
+        have hfin : L'.Finite :=
+          Cardinal.lt_aleph0_iff_set_finite.mp (hS.mk_line hL' ▸ Cardinal.natCast_lt_aleph0)
+        have hsub' : midpoint hS x '' L ⊆ L' \ {w} :=
+          fun z hz => ⟨hsub hz, fun hzw => hw_not (hzw ▸ hz)⟩
+        exact not_lt_of_ge (hcard ▸ Cardinal.mk_le_mk_of_subset hsub')
+          (hS.mk_line hL' ▸ mk_diff_singleton_lt hwL' hfin)
+      rwa [hEq]
+  have h23 : (∀ x : X, ∀ L : Set X, IsLine L → IsLine (midpoint hS x '' L)) →
+      IsSelfDistribOp (midpoint hS) := by
+    intro h2 x y z
     by_cases hyz : y = z
     · subst hyz; simp [midpoint_self hS]
-    set p := midpoint hS y z
-    have hpy : p ≠ y := midpoint_ne_left hS hyz
-    have hpz : p ≠ z := midpoint_ne_right hS hyz
-    by_cases hx_yz : x ∈ line y z
-    · rw [line_eq_triple_midpoint hS y z] at hx_yz
-      rcases hx_yz with rfl | rfl | rfl
-      · rw [midpoint_self hS, midpoint_invol hS]
-      · rw [midpoint_self hS, midpoint_comm hS x y, midpoint_comm hS x p]
-      · rw [midpoint_self hS, midpoint_comm hS p y, midpoint_comm hS p z]
-        have h1 : midpoint hS y p = z := midpoint_invol hS y z
-        have h2 : midpoint hS z p = y := by
-          rw [show p = midpoint hS z y from midpoint_comm hS y z, midpoint_invol hS]
-        rw [h1, h2, midpoint_comm hS z y]
-    · set P : Set X := flatHull (insert x (line y z))
-      have hP : IsPlane P := isPlane_flatHull_insert ⟨y, z, hyz, rfl⟩ hx_yz
-      have hP9 : #P = 9 := hH.2 P hP.1 hP.2
-      have hxP : x ∈ P := subset_flatHull _ (Or.inl rfl)
-      have hyP : y ∈ P := subset_flatHull _ (Or.inr (refl_left y z))
-      have hzP : z ∈ P := subset_flatHull _ (Or.inr (refl_right y z))
-      have hpP : p ∈ P := subset_flatHull _ (Or.inr (midpoint_mem_line hS y z))
-      have hxy : x ≠ y := fun h => hx_yz (h ▸ refl_left y z)
-      have hxz : x ≠ z := fun h => hx_yz (h ▸ refl_right y z)
-      have hxp : x ≠ p := fun h => hx_yz (h ▸ midpoint_mem_line hS y z)
-      -- Parallel lines to L_y = line x y through p and z
-      set Ly := line x y
-      have hLy : IsLine Ly := ⟨x, y, hxy, rfl⟩
-      have hLyP : Ly ⊆ P := hP.1 x hxP y hyP
-      have hp_not_Ly : p ∉ Ly := fun h =>
-        hx_yz (line_eq_of_mem (refl_left y z) (midpoint_mem_line hS y z) hpy.symm ▸
-          (line_eq_of_mem (refl_right x y) h hpy.symm ▸ refl_left x y))
-      have hz_not_Ly : z ∉ Ly := fun h =>
-        hx_yz (line_eq_of_mem (refl_right x y) h hyz ▸ refl_left x y)
-      rcases hPlay P Ly hP hLy hLyP p ⟨hpP, hp_not_Ly⟩ with ⟨Lp, ⟨hLp, hpLp, hLp_sub⟩, _⟩
-      rcases hPlay P Ly hP hLy hLyP z ⟨hzP, hz_not_Ly⟩ with ⟨Lz, ⟨hLz, hzLz, hLz_sub⟩, _⟩
-      have hLy_disj_Lp : Disjoint Ly Lp :=
-        Set.disjoint_left.mpr fun _ hw1 hw2 => (hLp_sub hw2).2 hw1
-      have hLy_disj_Lz : Disjoint Ly Lz :=
-        Set.disjoint_left.mpr fun _ hw1 hw2 => (hLz_sub hw2).2 hw1
-      have hp_not_Lz : p ∉ Lz := fun h =>
-        (hLz_sub (isFlat_of_isLine hLz p h z hzLz
-          (line_comm p z ▸ mem_line_left_of_mem (midpoint_mem_line hS y z) hpz.symm))).2
-          (refl_right x y)
-      have hLp_disj_Lz : Disjoint Lp Lz := by
-        rw [Set.disjoint_left]
-        intro w hwLp hwLz
-        have hEq : Lp = Lz :=
-          (hPlay P Ly hP hLy hLyP w ⟨(hLp_sub hwLp).1, (hLp_sub hwLp).2⟩).unique
-            ⟨hLp, hwLp, hLp_sub⟩ ⟨hLz, hwLz, hLz_sub⟩
-        exact hp_not_Lz (hEq ▸ hpLp)
-      have hP_L : P = Ly ∪ Lp ∪ Lz :=
-        eq_union_three_of_mk_nine hP9 hLyP (fun _ h => (hLp_sub h).1) (fun _ h => (hLz_sub h).1)
-          (hS.mk_line hLy) (hS.mk_line hLp) (hS.mk_line hLz)
-          hLy_disj_Lp hLy_disj_Lz hLp_disj_Lz
-      -- Parallel lines to Λ_z = line x z through y and p
-      set Λz := line x z
-      have hΛz : IsLine Λz := ⟨x, z, hxz, rfl⟩
-      have hΛzP : Λz ⊆ P := hP.1 x hxP z hzP
-      have hy_not_Λz : y ∉ Λz := fun h =>
-        hx_yz (line_eq_of_mem h (refl_right x z) hyz ▸ refl_left x z)
-      have hp_not_Λz : p ∉ Λz := fun h =>
-        hx_yz (line_eq_of_mem (midpoint_mem_line hS y z) (refl_right y z) hpz ▸
-          (line_eq_of_mem h (refl_right x z) hpz ▸ refl_left x z))
-      rcases hPlay P Λz hP hΛz hΛzP y ⟨hyP, hy_not_Λz⟩ with ⟨Λy, ⟨hΛy, hyΛy, hΛy_sub⟩, _⟩
-      rcases hPlay P Λz hP hΛz hΛzP p ⟨hpP, hp_not_Λz⟩ with ⟨Λp, ⟨hΛp, hpΛp, hΛp_sub⟩, _⟩
-      have hΛz_disj_Λy : Disjoint Λz Λy :=
-        Set.disjoint_left.mpr fun _ hw1 hw2 => (hΛy_sub hw2).2 hw1
-      have hΛz_disj_Λp : Disjoint Λz Λp :=
-        Set.disjoint_left.mpr fun _ hw1 hw2 => (hΛp_sub hw2).2 hw1
-      have hp_not_Λy : p ∉ Λy := fun h =>
-        (hΛy_sub (isFlat_of_isLine hΛy y hyΛy p h (midpoint_invol hS y z ▸
-          midpoint_mem_line hS y p))).2 (refl_right x z)
-      have hΛy_disj_Λp : Disjoint Λy Λp := by
-        rw [Set.disjoint_left]
-        intro w hwΛy hwΛp
-        have hEq : Λy = Λp :=
-          (hPlay P Λz hP hΛz hΛzP w ⟨(hΛy_sub hwΛy).1, (hΛy_sub hwΛy).2⟩).unique
-            ⟨hΛy, hwΛy, hΛy_sub⟩ ⟨hΛp, hwΛp, hΛp_sub⟩
-        exact hp_not_Λy (hEq ▸ hpΛp)
-      have hP_Λ : P = Λz ∪ Λp ∪ Λy :=
-        eq_union_three_of_mk_nine hP9 hΛzP (fun _ h => (hΛp_sub h).1) (fun _ h => (hΛy_sub h).1)
-          (hS.mk_line hΛz) (hS.mk_line hΛp) (hS.mk_line hΛy)
-          hΛz_disj_Λp hΛz_disj_Λy hΛy_disj_Λp.symm
-      -- Show x ∘ p ∈ Lz ∩ Λy
-      have hxpP : midpoint hS x p ∈ P := hP.1 x hxP p hpP (midpoint_mem_line hS x p)
-      have hxp_Lz : midpoint hS x p ∈ Lz := by
-        have h := hxpP; rw [hP_L] at h
-        rcases h with (hLy' | hLp') | hLz'
-        · exfalso
-          exact hp_not_Ly (midpoint_invol hS x p ▸
-            isFlat_line x y x (refl_left x y) _ hLy' (midpoint_mem_line hS x _))
-        · exfalso
-          have hx_in : x ∈ Lp := midpoint_invol hS p x ▸
-            isFlat_of_isLine hLp p hpLp _ (midpoint_comm hS x p ▸ hLp')
-              (midpoint_mem_line hS p _)
-          exact Set.disjoint_left.mp hLy_disj_Lp (refl_left x y) hx_in
-        · exact hLz'
-      have hxp_Λy : midpoint hS x p ∈ Λy := by
-        have h := hxpP; rw [hP_Λ] at h
-        rcases h with (hΛz' | hΛp') | hΛy'
-        · exfalso
-          exact hp_not_Λz (midpoint_invol hS x p ▸
-            isFlat_line x z x (refl_left x z) _ hΛz' (midpoint_mem_line hS x _))
-        · exfalso
-          have hx_in : x ∈ Λp := midpoint_invol hS p x ▸
-            isFlat_of_isLine hΛp p hpΛp _ (midpoint_comm hS x p ▸ hΛp')
-              (midpoint_mem_line hS p _)
-          exact Set.disjoint_left.mp hΛz_disj_Λp (refl_left x z) hx_in
-        · exact hΛy'
-      -- Show x ∘ z ∈ Lp and x ∘ y ∈ Λp
-      have hxz_Lp : midpoint hS x z ∈ Lp := by
-        have h : midpoint hS x z ∈ P := hP.1 x hxP z hzP (midpoint_mem_line hS x z)
-        rw [hP_L] at h
-        rcases h with (hLy' | hLp') | hLz'
-        · exfalso
-          exact hz_not_Ly (midpoint_invol hS x z ▸
-            isFlat_line x y x (refl_left x y) _ hLy' (midpoint_mem_line hS x _))
-        · exact hLp'
-        · exfalso
-          have hx_in : x ∈ Lz := midpoint_invol hS z x ▸
-            isFlat_of_isLine hLz z hzLz _ (midpoint_comm hS x z ▸ hLz')
-              (midpoint_mem_line hS z _)
-          exact Set.disjoint_left.mp hLy_disj_Lz (refl_left x y) hx_in
-      have hxy_Λp : midpoint hS x y ∈ Λp := by
-        have h : midpoint hS x y ∈ P := hP.1 x hxP y hyP (midpoint_mem_line hS x y)
-        rw [hP_Λ] at h
-        rcases h with (hΛz' | hΛp') | hΛy'
-        · exfalso
-          exact hy_not_Λz (midpoint_invol hS x y ▸
-            isFlat_line x z x (refl_left x z) _ hΛz' (midpoint_mem_line hS x _))
-        · exact hΛp'
-        · exfalso
-          have hx_in : x ∈ Λy := midpoint_invol hS y x ▸
-            isFlat_of_isLine hΛy y hyΛy _ (midpoint_comm hS x y ▸ hΛy')
-              (midpoint_mem_line hS y _)
-          exact Set.disjoint_left.mp hΛz_disj_Λy (refl_left x z) hx_in
-      -- Show (x ∘ y) ∘ (x ∘ z) ∈ Lz ∩ Λy
-      set w := midpoint hS (midpoint hS x y) (midpoint hS x z)
-      have hwP : w ∈ P :=
-        hP.1 _ (hLyP (midpoint_mem_line hS x y)) _ (hΛzP (midpoint_mem_line hS x z))
-          (midpoint_mem_line hS _ _)
-      have hw_Lz : w ∈ Lz := by
-        have h := hwP; rw [hP_L] at h
-        rcases h with (hLy' | hLp') | hLz'
-        · exfalso
-          have hxz_in : midpoint hS x z ∈ Ly := midpoint_invol hS (midpoint hS x y)
-            (midpoint hS x z) ▸
-            isFlat_line x y _ (midpoint_mem_line hS x y) _ hLy' (midpoint_mem_line hS _ _)
-          exact Set.disjoint_left.mp hLy_disj_Lp hxz_in hxz_Lp
-        · exfalso
-          have hxy_in : midpoint hS x y ∈ Lp :=
-            midpoint_invol hS (midpoint hS x z) (midpoint hS x y) ▸
-            isFlat_of_isLine hLp _ hxz_Lp _ (midpoint_comm hS _ _ ▸ hLp')
-              (midpoint_mem_line hS _ _)
-          exact Set.disjoint_left.mp hLy_disj_Lp (midpoint_mem_line hS x y) hxy_in
-        · exact hLz'
-      have hw_Λy : w ∈ Λy := by
-        have h := hwP; rw [hP_Λ] at h
-        rcases h with (hΛz' | hΛp') | hΛy'
-        · exfalso
-          have hxy_in : midpoint hS x y ∈ Λz :=
-            midpoint_invol hS (midpoint hS x z) (midpoint hS x y) ▸
-            isFlat_line x z _ (midpoint_mem_line hS x z) _ (midpoint_comm hS _ _ ▸ hΛz')
-              (midpoint_mem_line hS _ _)
-          exact Set.disjoint_left.mp hΛz_disj_Λp hxy_in hxy_Λp
-        · exfalso
-          have hxz_in : midpoint hS x z ∈ Λp :=
-            midpoint_invol hS (midpoint hS x y) (midpoint hS x z) ▸
-            isFlat_of_isLine hΛp _ hxy_Λp _ hΛp' (midpoint_mem_line hS _ _)
-          exact Set.disjoint_left.mp hΛz_disj_Λp (midpoint_mem_line hS x z) hxz_in
-        · exact hΛy'
-      -- Lz ≠ Λy (since z ∈ Lz \ Λy), so Lz ∩ Λy is a singleton
-      by_contra hne
-      have hEq : Lz = Λy := hLz.eq_of_mem_two hΛy hxp_Lz hw_Lz hxp_Λy hw_Λy hne
-      exact Set.disjoint_left.mp hΛz_disj_Λy (refl_right x z) (hEq ▸ hzLz)
-  have h23 : IsSelfDistribOp (midpoint hS) → ∀ e : X, IsMoufangOp (steinerLoopOp hS e) := by
+    · have hL' : IsLine (midpoint hS x '' line y z) := h2 x (line y z) ⟨y, z, hyz, rfl⟩
+      have hinj : Function.Injective (midpoint hS x) := fun u v h => by
+        rw [← midpoint_invol hS x u, h, midpoint_invol hS x v]
+      have h1 : midpoint hS x y ∈ midpoint hS x '' line y z := ⟨y, refl_left y z, rfl⟩
+      have h2' : midpoint hS x z ∈ midpoint hS x '' line y z := ⟨z, refl_right y z, rfl⟩
+      have h3 : midpoint hS x (midpoint hS y z) ∈ midpoint hS x '' line y z :=
+        ⟨midpoint hS y z, midpoint_mem_line hS y z, rfl⟩
+      have hline : line (midpoint hS x y) (midpoint hS x z) = midpoint hS x '' line y z :=
+        hL'.line_eq h1 h2' (fun h => hyz (hinj h))
+      exact (midpoint_eq_of_mem hS (hline.symm ▸ h3)
+        (fun h => midpoint_ne_left hS hyz (hinj h))
+        (fun h => midpoint_ne_right hS hyz (hinj h))).symm
+  have h34 : IsSelfDistribOp (midpoint hS) → ∀ e : X, IsMoufangOp (steinerLoopOp hS e) := by
     intro hSD e x y z
     have hL : steinerLoopOp hS e (steinerLoopOp hS e x y) (steinerLoopOp hS e z x) =
         midpoint hS x (midpoint hS y z) := by
@@ -432,7 +312,7 @@ theorem hall_steiner_tfae (hS : IsSteiner X) :
         midpoint_comm hS e x, ← hSD x (midpoint hS e (midpoint hS y z)) e,
         midpoint_comm hS (midpoint hS e (midpoint hS y z)) e, midpoint_invol hS e]
     exact hL.trans hR.symm
-  have h31 : (∀ e : X, IsMoufangOp (steinerLoopOp hS e)) → IsHall X := by
+  have h41 : (∀ e : X, IsMoufangOp (steinerLoopOp hS e)) → IsHall X := by
     intro hM
     refine ⟨hS, fun P hPflat hPrank => ?_⟩
     rcases exists_set_mk_eq_rank P with ⟨B, hPB, hBcard⟩
@@ -481,7 +361,8 @@ theorem hall_steiner_tfae (hS : IsSteiner X) :
       (hPQR9 ▸ Cardinal.mk_le_mk_of_subset hPQR_sub)
   tfae_have 1 → 2 := h12
   tfae_have 2 → 3 := h23
-  tfae_have 3 → 1 := h31
+  tfae_have 3 → 4 := h34
+  tfae_have 4 → 1 := h41
   tfae_finish
 
 /-! ### Regularity of Hall liners (Theorem 4.4.5 & Claim 4.4.6) -/
@@ -522,7 +403,7 @@ theorem mk_flatHull_quad_eq_27_of_isHall (hH : IsHall X)
   have hL : IsLoopOp op e := hCLE.2.1
   have hE : HasExpThreeOp op e := hCLE.2.2
   have hHall_moufang : IsHall X ↔ ∀ e : X, IsMoufangOp (steinerLoopOp hS e) :=
-    (hall_steiner_tfae hS).out 1 3
+    (hall_steiner_tfae hS).out 1 4
   have hM : IsMoufangOp op := hHall_moufang.mp hH e
   set H := flatHull ({e, a, b, c} : Set X)
   set S := subloopGen op ({a, b, c} : Set X)
@@ -885,7 +766,7 @@ theorem hall_regular_tfae (hH : IsHall X) :
     have ⟨hC, hL, hE⟩ : IsCommOp op ∧ IsLoopOp op e ∧ HasExpThreeOp op e :=
       steinerLoopOp_isCommLoop_exp3 hS e
     have hHall_moufang : IsHall X ↔ ∀ e : X, IsMoufangOp (steinerLoopOp hS e) :=
-      (hall_steiner_tfae hS).out 1 3
+      (hall_steiner_tfae hS).out 1 4
     have hM : IsMoufangOp op := hHall_moufang.mp hH e
     rw [← associator_eq_e_iff hL hM]
     by_contra hne

@@ -11,6 +11,8 @@ Formalization of:
   that is not 4-ranked (and hence not regular).
 - **Example 4.4.7**: the Hall liner on any group `G` of exponent 3 via `x ∘ y = x y⁻¹ x`,
   which is regular if and only if `G` is nilpotent of class at most 2.
+- **Example 4.5.7 (Ivan Hetman)**: There exists a non-regular, ranked, balanced, affine
+Steiner liner on `ZMod 15` of rank `3` and cardinality `15`.
 -/
 
 open Set Cardinal
@@ -95,7 +97,7 @@ theorem example_4_1_11 :
   have hSD : IsSelfDistribOp (midpoint hS) := by
     intro x y z; simp only [hmid_eq]; exact hall81Mid_selfDistrib x y z
   have hHall_sd : IsHall Hall81 ↔ IsSelfDistribOp (midpoint hS) :=
-    (hall_steiner_tfae hS).out 1 2
+    (hall_steiner_tfae hS).out 1 3
   have hHall : IsHall Hall81 := hHall_sd.mpr hSD
   have hPlay : IsPlayfair Hall81 := (isHall_iff_isSteiner_and_isPlayfair.mp hHall).2
   have hNotAssoc : ¬ ∀ e : Hall81, IsAssocOp (steinerLoopOp hS e) := by
@@ -169,7 +171,7 @@ theorem example_4_4_7 (hexp : ∀ x : G, x * x * x = 1) :
   have hSD : IsSelfDistribOp (midpoint hS) := by
     intro x y z; simp only [hmid_eq]; exact exp3Mid_selfDistrib x y z
   have hHall_sd : IsHall G ↔ IsSelfDistribOp (midpoint hS) :=
-    (hall_steiner_tfae hS).out 1 2
+    (hall_steiner_tfae hS).out 1 3
   have hHall : IsHall G := hHall_sd.mpr hSD
   have h18 : IsRegular G ↔ ∀ e : G, IsAssocOp (steinerLoopOp hS e) :=
     (hall_regular_tfae hHall).out 1 8

@@ -655,7 +655,7 @@ theorem isPlayfair_iff_unique_parallelogram :
                   have hv : midpoint hS (midpoint hS o x) (midpoint hS o y) = p :=
                     hp_uniq _ (claim_6_7_10 hS hAff h3rk htri_xoy)
                   exact hu.trans hv.symm
-        have hHall : IsHall X := ((hall_steiner_tfae hS).out 1 2).mpr hSD
+        have hHall : IsHall X := ((hall_steiner_tfae hS).out 1 3).mpr hSD
         exact (isHall_iff_isSteiner_and_isPlayfair.mp hHall).2
     · intro P L hP _ _ _ _
       obtain ⟨a, b, c, hab, hc, hPeq⟩ := (isPlane_iff_exists_triple h3rk P).mp hP
