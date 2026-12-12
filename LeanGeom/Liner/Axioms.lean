@@ -226,7 +226,7 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
   `(IsKHyperparallel X κ ↔ IsKHyperparallel Y κ)` (Ex 3.2.16)
 
 ## `Balanced` (§3.3)
-- Definitions (Def 3.3.1, Rem 3.3.4, Rem 3.3.19, Rem 3.3.32):
+- Definitions (Def 3.3.1, Rem 3.3.5, Rem 3.3.20, Rem 3.3.33):
   - `IsKBalancedWith X κ μ : Prop := ∀ A : Set X, IsFlat A → rank A = κ → #A = μ`
   - `IsKBalanced X κ : Prop := ∃ μ : Cardinal.{u}, IsKBalancedWith X κ μ`
   - `IsBalanced X : Prop := ∀ κ : Cardinal.{u}, IsKBalanced X κ`
@@ -304,21 +304,23 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
     `(∀ x : X, #X = 1 + cardSubOne μ * #(linesInThrough Set.univ x)) ∧`
     `(∀ x y : X, #(linesInThrough Set.univ x) = #(linesInThrough Set.univ y)) ∧`
     `(∀ x : X, μ * #(allLines X) = #X * #(linesInThrough Set.univ x))` (Thm 3.3.3)
+  - `isKBalanced_two_iff_forall_isPlane_isKBalanced_two :`
+    `IsKBalanced X 2 ↔ ∀ P : Set X, IsPlane P → IsKBalanced P 2` (Prop 3.3.3)
   - `balanced2_finite_dvd [Finite X] {k : ℕ} (h2 : IsKBalancedWith X 2 (k : Cardinal.{u}))`
     `(hlt : (k : Cardinal.{u}) < #X) (x : X) {r : ℕ}`
-    `(hr : #(linesInThrough Set.univ x) = (r : Cardinal.{u})) : k ∣ (r - 1) * r` (Thm 3.3.3)
+    `(hr : #(linesInThrough Set.univ x) = (r : Cardinal.{u})) : k ∣ (r - 1) * r` (Thm 3.3.4)
   - `isKBalancedWith_three_of_isKBalancedWith_two_and_isKParallel {μ κ}`
     `(h2 : IsKBalancedWith X 2 μ) (hPar : IsKParallel X κ) :`
-    `IsKBalancedWith X 3 (1 + (κ + μ) * cardSubOne μ)` (Thm 3.3.7)
+    `IsKBalancedWith X 3 (1 + (κ + μ) * cardSubOne μ)` (Thm 3.3.8)
   - `balanced2_balanced3_structure {μ ν} (hrank3 : (3 : Cardinal.{u}) ≤ rank Set.univ)`
     `(h2 : IsKBalancedWith X 2 μ) (h3 : IsKBalancedWith X 3 ν) :`
     `(∃! lam, μ ≤ lam ∧ ν = 1 + lam * cardSubOne μ) ∧`
     `(μ < ν → ∃! κ, IsKParallel X κ ∧ ν = 1 + (κ + μ) * cardSubOne μ) ∧`
     `(ν < ℵ₀ → ∀ k n : ℕ, μ = k → ν = n → ∀ lam κ : ℕ, n = 1 + lam * (k - 1) →`
-    `lam = κ + k → k ∣ (lam - 1) * lam ∧ k ∣ (κ - 1) * κ)` (Prop 3.3.8)
+    `lam = κ + k → k ∣ (lam - 1) * lam ∧ k ∣ (κ - 1) * κ)` (Prop 3.3.9)
   - `exists_point_outside_concurrent_lines {κ} (hPar : IsKParallel X κ)`
     `(hcond : 0 < κ ∨ IsLong X 3) {Λ Λ'} (hconc : Concurrent Λ Λ') :`
-    `∃ z ∈ flatHull (Λ ∪ Λ'), z ∉ Λ ∧ z ∉ Λ'` (Claim 3.3.10)
+    `∃ z ∈ flatHull (Λ ∪ Λ'), z ∉ Λ ∧ z ∉ Λ'` (Claim 3.3.11)
   - `isKBalanced_two_and_three_of_isKParallel_finite {κ} (hPar : IsKParallel X κ)`
     `(hfin : κ < ℵ₀) (hcond : 0 < κ ∨ IsLong X 3) : ∃ μ, IsKBalancedWith X 2 μ ∧`
     `IsKBalancedWith X 3 (1 + (κ + μ) * cardSubOne μ) ∧`
@@ -328,37 +330,37 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
     `((∃ κ, IsKParallel X κ) ↔ (IsKBalanced X 2 ∧ IsKBalanced X 3)) ∧`
     `((IsKBalanced X 2 ∧ IsKBalanced X 3) ↔ ∃ μ ν, IsKBalancedWith X 2 μ ∧`
     `IsKBalancedWith X 3 ν ∧ ∃! κ, IsKParallel X κ ∧ ν = 1 + (κ + μ) * cardSubOne μ)`
-    (Cor 3.3.11)
+    (Cor 3.3.12)
   - `exists_line_disjoint_of_concurrent_of_isKParallel_ge_two [Finite X] {k κ : ℕ}`
     `(h2 : IsKBalancedWith X 2 (k : Cardinal.{u})) (hPar : IsKParallel X (κ : Cardinal.{u}))`
     `(hκ2 : 2 ≤ κ) {V H} (hconc : Concurrent V H) :`
-    `∃ D, IsLine D ∧ D ⊆ flatHull (V ∪ H) ∧ Disjoint D V ∧ Disjoint D H` (Prop 3.3.13)
+    `∃ D, IsLine D ∧ D ⊆ flatHull (V ∪ H) ∧ Disjoint D V ∧ Disjoint D H` (Prop 3.3.14)
   - `isKBalancedWith_infinite_of_isKBalancedWith_two {μ κ} (h2 : IsKBalancedWith X 2 μ)`
-    `(hinf : ℵ₀ ≤ κ) : IsKBalancedWith X κ (max κ μ)` (Prop 3.3.14)
+    `(hinf : ℵ₀ ≤ κ) : IsKBalancedWith X κ (max κ μ)` (Prop 3.3.15)
   - `isBalanced_of_isWeaklyRegular_isKRanked_three_isKBalanced_two_isKParallel {μ κ}`
     `(hW : IsWeaklyRegular X) (h3rk : IsKRanked X 3) (h2 : IsKBalancedWith X 2 μ)`
     `(hPar : IsKParallel X κ) : IsBalanced X ∧ ∀ n : ℕ, 2 ≤ n →`
     `IsKBalancedWith X (n : Cardinal.{u})`
-    `(1 + cardSubOne μ * ∑ r ∈ Finset.range (n - 1), (κ + cardSubOne μ) ^ r)` (Thm 3.3.15)
+    `(1 + cardSubOne μ * ∑ r ∈ Finset.range (n - 1), (κ + cardSubOne μ) ^ r)` (Thm 3.3.16)
   - `isRanked_and_isPlaneLiner_of_isKBalancedWith_two_lt {k : ℕ}`
     `(h2 : IsKBalancedWith X 2 (k : Cardinal.{u})) (hlt1 : (k : Cardinal.{u}) < #X)`
     `(hlt2 : #X < ((k ^ 3 - 2 * k ^ 2 + 2 * k : ℕ) : Cardinal.{u})) :`
-    `IsRanked X ∧ IsPlaneLiner X` (Prop 3.3.17)
-  - `isKBalanced_two_of_isAffine (hAff : IsAffine X) : IsKBalanced X 2` (Thm 3.3.18)
+    `IsRanked X ∧ IsPlaneLiner X` (Prop 3.3.18)
+  - `isKBalanced_two_of_isAffine (hAff : IsAffine X) : IsKBalanced X 2` (Thm 3.3.19)
   - `mk_line_of_inter_of_isProaffine_or_isProjective {L Λ : Set X} (hL : IsLine L)`
     `(hΛ : IsLine Λ) (hinter : (L ∩ Λ).Nonempty) (hne : flatHull (L ∪ Λ) ≠ L ∪ Λ) :`
-    `(IsProaffine X → #L ≤ #Λ + 1) ∧ (IsProjective X → #L = #Λ)` (Prop 3.3.23)
+    `(IsProaffine X → #L ≤ #Λ + 1) ∧ (IsProjective X → #L = #Λ)` (Prop 3.3.24)
   - `flatHull_union_ne_union_of_isLong_three (h3 : IsLong X 3) {L Λ : Set X}`
-    `(hL : IsLine L) (hΛ : IsLine Λ) (hne : L ≠ Λ) : flatHull (L ∪ Λ) ≠ L ∪ Λ` (Prop 3.3.24)
+    `(hL : IsLine L) (hΛ : IsLine Λ) (hne : L ≠ Λ) : flatHull (L ∪ Λ) ≠ L ∪ Λ` (Prop 3.3.25)
   - `isKBalanced_two_of_isLong_three_and_isProjective (h3 : IsLong X 3)`
-    `(hProj : IsProjective X) : IsKBalanced X 2` (Cor 3.3.25)
+    `(hProj : IsProjective X) : IsKBalanced X 2` (Cor 3.3.26)
   - `mk_line_le_add_two_of_isLong_three_and_isProaffine (h3 : IsLong X 3)`
     `(hProaff : IsProaffine X) {L Λ : Set X} (hL : IsLine L) (hΛ : IsLine Λ) : #L ≤ #Λ + 2`
-    (Cor 3.3.27)
+    (Cor 3.3.28)
   - `isKBalanced_two_of_isLong_aleph0_and_isProaffine (hInf : IsLong X ℵ₀)`
-    `(hProaff : IsProaffine X) : IsKBalanced X 2` (Cor 3.3.28)
+    `(hProaff : IsProaffine X) : IsKBalanced X 2` (Cor 3.3.29)
   - `isProaffine_of_mk_line_le_three (h3 : ∀ L : Set X, IsLine L → #L ≤ 3) : IsProaffine X`
-    (Ex 3.3.29)
+    (Ex 3.3.30)
 
 ## `Projective` (§3.4–3.5)
 - `projective_tfae : List.TFAE` (Thm 3.4.1):
@@ -471,7 +473,7 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
 - `mk_eq_pow_dim_of_isAffine_isRegular (hAff : IsAffine X) (hReg : IsRegular X) {n d : ℕ}`
   `(hn : 3 ≤ n) (h2 : IsKBalancedWith X 2 (n : Cardinal.{u}))`
   `(hdim : dim (Set.univ : Set X) = (d : Cardinal.{u})) :`
-  `#X = ((n ^ d : ℕ) : Cardinal.{u})` (Ex 3.3.20)
+  `#X = ((n ^ d : ℕ) : Cardinal.{u})` (Ex 3.3.21)
 - `isPlayfair_iff_balanced23 :`
   `(IsPlayfair X → ∃ μ, IsKBalancedWith X 2 μ ∧ IsKBalancedWith X 3 (μ ^ 2)) ∧`
   `(LineFinite X → (IsPlayfair X ↔ ∃ μ, IsKBalancedWith X 2 μ ∧ IsKBalancedWith X 3 (μ ^ 2)))`
@@ -500,5 +502,5 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
   `(hPlane : IsPlaneLiner X) {lam : Cardinal.{u}} (h3 : (3 : Cardinal.{u}) ≤ lam)`
   `(hle : lam ≤ ℵ₀) : ∃ Y : Set X, IsInjective Y ∧ IsBalanced Y ∧ #Y = ℵ₀ ∧`
   `rank (Set.univ : Set Y) = ℵ₀ ∧ IsKBalancedWith Y 2 lam ∧`
-  `(∀ κ : Cardinal.{u}, 3 ≤ κ → IsKBalancedWith Y κ ℵ₀)` (Thm 3.8.11)
+  `(∀ κ : Cardinal.{u}, 3 ≤ κ → IsKBalancedWith Y κ ℵ₀)` (Thm 3.8.14)
 -/

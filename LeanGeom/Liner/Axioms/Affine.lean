@@ -6,7 +6,7 @@ import LeanGeom.Liner.Axioms.Proclus
 
 Characterization of affine 3-regular liners (`affine_regular_tfae`, Theorem 3.7.1),
 Playfair liners (`playfair_tfae`, Theorem 3.7.2), cardinality of finite-dimensional
-3-long affine regular liners (Corollary 3.7.3 & Exercise 3.3.20),
+3-long affine regular liners (Corollary 3.7.3 & Exercise 3.3.21),
 balanced characterization of Playfair liners (Corollary 3.7.4),
 Playfair planes (Proposition 3.7.5), and first-order axiomatization
 (`Axiom3Regular`, `isKRegular_three_iff_axiom3Regular`, `isPlayfair_iff_firstOrder`,
@@ -564,7 +564,7 @@ theorem playfair_tfae (hcard : (2 : Cardinal.{u}) < #X) :
   tfae_have 3 → 1 := h31
   tfae_finish
 
-/-! ### Corollary 3.7.3 & Exercise 3.3.20 -/
+/-! ### Corollary 3.7.3 & Exercise 3.3.21 -/
 
 private lemma rank_eq_succ_of_dim_eq_nat {A : Set X} {d : ℕ}
     (hdim : dim A = (d : Cardinal.{u})) :
@@ -638,7 +638,7 @@ theorem isKBalanced_two_and_mk_eq_pow_dim_of_isLong_three_isAffine_isRegular
   rw [Cardinal.mk_univ, Nat.add_sub_cancel, h1sub] at hbal
   exact hbal.trans (cardinal_one_add_subOne_mul_geom_sum hμ1 d)
 
-/-- Exercise 3.3.20: Every affine regular liner of order `n ≥ 3` and finite dimension `d`
+/-- Exercise 3.3.21: Every affine regular liner of order `n ≥ 3` and finite dimension `d`
     contains exactly `n ^ d` points. -/
 theorem mk_eq_pow_dim_of_isAffine_isRegular (hAff : IsAffine X) (hReg : IsRegular X)
     {n d : ℕ} (hn : 3 ≤ n) (h2 : IsKBalancedWith X 2 (n : Cardinal.{u}))

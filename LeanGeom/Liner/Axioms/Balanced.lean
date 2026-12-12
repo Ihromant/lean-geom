@@ -7,11 +7,11 @@ import Mathlib.Tactic.Ring
 # Balanced Liners (§3.3)
 
 `κ`-balanced and balanced liners (`IsKBalancedWith`, `IsKBalanced`, `IsBalanced`),
-incidence equations and divisibility (Theorem 3.3.3, Remark 3.3.4), plane cardinality
-and `κ`-parallelity (Theorems 3.3.7, 3.3.9, Proposition 3.3.8, Corollary 3.3.11),
-Proposition 3.3.13–3.3.14, Theorem 3.3.15, Proposition 3.3.17, Theorem 3.3.18 (`affineOrder`),
-Propositions 3.3.23–3.3.24, Corollaries 3.3.25, 3.3.27–3.3.28, Exercise 3.3.29, and
-`HasProjectiveOrder` (Remark 3.3.32).
+Proposition 3.3.3, incidence equations and divisibility (Theorem 3.3.4, Remark 3.3.5),
+plane cardinality and `κ`-parallelity (Theorems 3.3.8, 3.3.10, Proposition 3.3.9,
+Corollary 3.3.12), Propositions 3.3.14–3.3.15, Theorem 3.3.16, Proposition 3.3.18,
+Theorem 3.3.19 (`affineOrder`), Propositions 3.3.24–3.3.25, Corollaries 3.3.26, 3.3.28–3.3.29,
+Exercise 3.3.30, and `HasProjectiveOrder` (Remark 3.3.33).
 -/
 
 open Set Cardinal
@@ -188,6 +188,45 @@ lemma IsKBalancedWith.subliner_two {μ : Cardinal.{u}} (h2 : IsKBalancedWith X 2
   rintro _ ⟨a, b, hab, rfl⟩
   rw [mk_line_subliner_of_isFlat hF a b]
   exact (isKBalancedWith_two_iff μ).mp h2 _ ⟨a.1, b.1, fun h => hab (Subtype.ext h), rfl⟩
+
+/-- Proposition 3.3.3: A liner `X` is `2`-balanced iff every plane in `X` is `2`-balanced. -/
+theorem isKBalanced_two_iff_forall_isPlane_isKBalanced_two :
+    IsKBalanced X 2 ↔ ∀ P : Set X, IsPlane P → IsKBalanced P 2 := by
+  constructor
+  · rintro ⟨μ, h2⟩ P hP
+    exact ⟨μ, h2.subliner_two hP.1⟩
+  · intro hPlanes
+    by_cases hexL : ∃ L : Set X, IsLine L
+    · rcases hexL with ⟨L₀, hL₀⟩
+      refine ⟨#L₀, (isKBalancedWith_two_iff #L₀).mpr fun L hL => ?_⟩
+      by_cases hEq : L = L₀
+      · rw [hEq]
+      · rcases hL.exists_mem_not_mem_of_ne hL₀ hEq with ⟨x, hxL, hxL₀⟩
+        rcases hL₀.exists_mem_not_mem_of_ne hL (Ne.symm hEq) with ⟨y, hyL₀, hyL⟩
+        have hline_eq_in : ∀ {M : Set X} {p : X}, IsLine M → p ∉ M →
+            ∀ {q : X}, q ∈ M → #M = #(line q p) := by
+          intro M p hM hpM q hqM
+          have hP : IsPlane (flatHull (insert p M)) := isPlane_flatHull_insert hM hpM
+          rcases hPlanes _ hP with ⟨μ, hP2⟩
+          rcases hM with ⟨a, b, hab, rfl⟩
+          have haP : a ∈ flatHull (insert p (line a b)) :=
+            subset_flatHull _ (Or.inr (refl_left a b))
+          have hbP : b ∈ flatHull (insert p (line a b)) :=
+            subset_flatHull _ (Or.inr (refl_right a b))
+          have hqP : q ∈ flatHull (insert p (line a b)) := subset_flatHull _ (Or.inr hqM)
+          have hpP : p ∈ flatHull (insert p (line a b)) := subset_flatHull _ (Or.inl rfl)
+          have h1 : #(line a b) = μ := by
+            rw [← mk_line_subliner_of_isFlat hP.1 ⟨a, haP⟩ ⟨b, hbP⟩]
+            exact hP2.mk_line_pair (fun h => hab (congrArg Subtype.val h))
+          have h2 : #(line q p) = μ := by
+            rw [← mk_line_subliner_of_isFlat hP.1 ⟨q, hqP⟩ ⟨p, hpP⟩]
+            exact hP2.mk_line_pair (fun h => hpM (Subtype.mk.inj h ▸ hqM))
+          exact h1.trans h2.symm
+        calc #L = #(line x y) := hline_eq_in hL hyL hxL
+          _ = #(line y x) := by rw [line_comm]
+          _ = #L₀ := (hline_eq_in hL₀ hxL₀ hyL₀).symm
+    · push Not at hexL
+      exact ⟨0, (isKBalancedWith_two_iff 0).mpr fun L hL => (hexL L hL).elim⟩
 
 lemma IsProjective.subliner (hProj : IsProjective X) {F : Set X} (hF : IsFlat F) :
     IsProjective F := by
@@ -462,9 +501,9 @@ lemma exists_plane_of_three_le_rank_univ (h3 : (3 : Cardinal.{u}) ≤ rank (Set.
   rcases exists_line_and_point_not_mem_of_three_le_rank isFlat_univ h3 with ⟨Λ, hΛ, _, c, _, hc⟩
   exact ⟨flatHull (insert c Λ), isPlane_flatHull_insert hΛ hc⟩
 
-/-! ### Theorem 3.3.3 & Remark 3.3.4 -/
+/-! ### Theorem 3.3.4 & Remark 3.3.5 -/
 
-/-- Theorem 3.3.3 (parts 1 & 2): In a `2`-balanced liner with `|X|_2 = μ < |X|`,
+/-- Theorem 3.3.4 (parts 1 & 2): In a `2`-balanced liner with `|X|_2 = μ < |X|`,
     for every `x ∈ X`, `|X| = 1 + (μ - 1) * |ℒ_x|` and `μ * |ℒ| = |X| * |ℒ_x|`,
     and `|ℒ_x|` does not depend on `x`. -/
 theorem balanced2_incidence_equations {μ : Cardinal.{u}}
@@ -513,7 +552,7 @@ theorem balanced2_incidence_equations {μ : Cardinal.{u}}
     simp_rw [hconst, Cardinal.sum_const, Cardinal.lift_id]
   rw [mul_comm, ← hP2, hP1]
 
-/-- Theorem 3.3.3 (finite divisibility part): If `X` is finite and `2`-balanced with
+/-- Theorem 3.3.4 (finite divisibility part): If `X` is finite and `2`-balanced with
     `|X|_2 = k < |X|` and `r = |ℒ_x|`, then `k ∣ (r - 1) * r`. -/
 theorem balanced2_finite_dvd [Finite X] {k : ℕ}
     (h2 : IsKBalancedWith X 2 (k : Cardinal.{u})) (hlt : (k : Cardinal.{u}) < #X)
@@ -559,12 +598,12 @@ theorem balanced2_finite_dvd [Finite X] {k : ℕ}
         _ = k * (r * r) := by rw [h1']; ring
     exact (Nat.dvd_add_left (dvd_mul_right k b_lines)).mp ⟨r * r, hrel⟩
 
-/-- Remark 3.3.4: Admissible pair `(k, v)` of positive integers. -/
+/-- Remark 3.3.5: Admissible pair `(k, v)` of positive integers. -/
 def IsAdmissible (k v : ℕ) : Prop := (k - 1) ∣ (v - 1) ∧ (k - 1) * k ∣ (v - 1) * v
 
-/-! ### Theorem 3.3.7 & Proposition 3.3.8 -/
+/-! ### Theorem 3.3.8 & Proposition 3.3.9 -/
 
-/-- Theorem 3.3.7: If `X` is `2`-balanced (`|X|_2 = μ`) and `κ`-parallel, then `X` is
+/-- Theorem 3.3.8: If `X` is `2`-balanced (`|X|_2 = μ`) and `κ`-parallel, then `X` is
     `3`-balanced with `|X|_3 = 1 + (κ + μ) * (μ - 1)`. -/
 theorem isKBalancedWith_three_of_isKBalancedWith_two_and_isKParallel
     {μ κ : Cardinal.{u}} (h2 : IsKBalancedWith X 2 μ) (hPar : IsKParallel X κ) :
@@ -577,7 +616,7 @@ theorem isKBalancedWith_three_of_isKBalancedWith_two_and_isKParallel
     hPar P Λ hPlane hΛ hΛP x ⟨hxP, hxΛ⟩,
     (isKBalancedWith_two_iff μ).mp h2 Λ hΛ]
 
-/-- Proposition 3.3.8: Structure of a `2`-balanced and `3`-balanced liner of rank `≥ 3`. -/
+/-- Proposition 3.3.9: Structure of a `2`-balanced and `3`-balanced liner of rank `≥ 3`. -/
 theorem balanced2_balanced3_structure {μ ν : Cardinal.{u}}
     (hrank3 : (3 : Cardinal.{u}) ≤ rank (Set.univ : Set X))
     (h2 : IsKBalancedWith X 2 μ) (h3 : IsKBalancedWith X 3 ν) :
@@ -683,9 +722,9 @@ theorem balanced2_balanced3_structure {μ ν : Cardinal.{u}}
       rw [hrel] at hq
       exact (Nat.dvd_add_left (dvd_mul_right k _)).mp ⟨q, hq⟩
 
-/-! ### Theorem 3.3.9, Claim 3.3.10, & Corollary 3.3.11 -/
+/-! ### Theorem 3.3.10, Claim 3.3.11, & Corollary 3.3.12 -/
 
-/-- Claim 3.3.10: For concurrent lines `Λ, Λ'` in a `κ`-parallel liner with `κ > 0` or `3`-long,
+/-- Claim 3.3.11: For concurrent lines `Λ, Λ'` in a `κ`-parallel liner with `κ > 0` or `3`-long,
     there exists `z ∈ flatHull (Λ ∪ Λ') \ (Λ ∪ Λ')`. -/
 lemma exists_point_outside_concurrent_lines {κ : Cardinal.{u}} (hPar : IsKParallel X κ)
     (hcond : 0 < κ ∨ IsLong X 3) {Λ Λ' : Set X} (hconc : Concurrent Λ Λ') :
@@ -713,7 +752,7 @@ lemma exists_point_outside_concurrent_lines {κ : Cardinal.{u}} (hPar : IsKParal
     · intro hzΛ'
       exact hxΛ' (isFlat_of_isLine hΛ' y hyΛ' z hzΛ' (mem_line_left_of_mem hzxy hzy.symm))
 
-/-- Theorem 3.3.9: If `X` is `κ`-parallel for some finite `κ`, and `κ > 0` or `X` is `3`-long,
+/-- Theorem 3.3.10: If `X` is `κ`-parallel for some finite `κ`, and `κ > 0` or `X` is `3`-long,
     then `X` is `2`-balanced and `3`-balanced with `|X|_3 = 1 + (|X|_2 - 1) * (κ + |X|_2)`. -/
 theorem isKBalanced_two_and_three_of_isKParallel_finite {κ : Cardinal.{u}}
     (hPar : IsKParallel X κ) (hfin : κ < ℵ₀) (hcond : 0 < κ ∨ IsLong X 3) :
@@ -742,7 +781,7 @@ theorem isKBalanced_two_and_three_of_isKParallel_finite {κ : Cardinal.{u}}
   exact ((balanced2_balanced3_structure hrank3 h2 h3).2.2
     (hν ▸ Cardinal.natCast_lt_aleph0) k (1 + (m + k) * (k - 1)) hμk hν (m + k) m rfl rfl).2
 
-/-- Corollary 3.3.11: For a `3`-long finite liner `X` of rank `≥ 3`, the three conditions are
+/-- Corollary 3.3.12: For a `3`-long finite liner `X` of rank `≥ 3`, the three conditions are
     equivalent. -/
 theorem finite_threeLong_parallel_iff_balanced23 [Finite X]
     (h3long : IsLong X 3) (hrank3 : (3 : Cardinal.{u}) ≤ rank (Set.univ : Set X)) :
@@ -780,9 +819,9 @@ theorem finite_threeLong_parallel_iff_balanced23 [Finite X]
     exact ⟨κ, hPar⟩
   exact ⟨⟨h12, fun h => h31 (h23 h)⟩, ⟨h23, fun h => h12 (h31 h)⟩⟩
 
-/-! ### Propositions 3.3.13–3.3.14, Theorem 3.3.15, Question 3.3.16 -/
+/-! ### Propositions 3.3.14–3.3.15, Theorem 3.3.16, Question 3.3.17 -/
 
-/-- Proposition 3.3.13: If a finite `2`-balanced liner `X` is `κ`-parallel for some `κ ≥ 2`,
+/-- Proposition 3.3.14: If a finite `2`-balanced liner `X` is `κ`-parallel for some `κ ≥ 2`,
     then for any concurrent lines `V, H ⊆ X`, there exists a line `D ⊆ flatHull (V ∪ H)`
     disjoint from both `V` and `H`. -/
 theorem exists_line_disjoint_of_concurrent_of_isKParallel_ge_two [Finite X]
@@ -923,7 +962,7 @@ theorem exists_line_disjoint_of_concurrent_of_isKParallel_ge_two [Finite X]
   have hlt : m * κ < m * (κ * κ) := Nat.mul_lt_mul_of_pos_left (by nlinarith) (by omega)
   omega
 
-/-- Proposition 3.3.14: If `X` is `2`-balanced with `|X|_2 = μ`, then for every infinite
+/-- Proposition 3.3.15: If `X` is `2`-balanced with `|X|_2 = μ`, then for every infinite
     cardinal `κ ≥ ℵ₀`, `X` is `κ`-balanced with `|X|_κ = max κ μ`. -/
 theorem isKBalancedWith_infinite_of_isKBalancedWith_two {μ κ : Cardinal.{u}}
     (h2 : IsKBalancedWith X 2 μ) (hinf : ℵ₀ ≤ κ) :
@@ -1022,7 +1061,7 @@ theorem isKBalancedWith_infinite_of_isKBalancedWith_two {μ κ : Cardinal.{u}}
       rw [← h2.mk_line hL]
       exact Cardinal.mk_le_mk_of_subset hLI
 
-/-- Theorem 3.3.15: If a weakly regular `3`-ranked liner `X` is `2`-balanced (`|X|_2 = μ`)
+/-- Theorem 3.3.16: If a weakly regular `3`-ranked liner `X` is `2`-balanced (`|X|_2 = μ`)
     and `κ`-parallel, then `X` is balanced, and for every `n : ℕ` with `n ≥ 2`,
     `|X|_n = 1 + (μ - 1) * ∑ r ∈ Finset.range (n - 1), (κ + (μ - 1)) ^ r`. -/
 theorem isBalanced_of_isWeaklyRegular_isKRanked_three_isKBalanced_two_isKParallel
@@ -1265,9 +1304,9 @@ theorem isBalanced_of_isWeaklyRegular_isKRanked_three_isKBalanced_two_isKParalle
   · push Not at hfin
     exact ⟨max κ' μ, isKBalancedWith_infinite_of_isKBalancedWith_two h2 hfin⟩
 
-/-! ### Proposition 3.3.17, Theorem 3.3.18, & Remark 3.3.19 -/
+/-! ### Proposition 3.3.18, Theorem 3.3.19, & Remark 3.3.20 -/
 
-/-- Proposition 3.3.17: Every `2`-balanced liner `X` with
+/-- Proposition 3.3.18: Every `2`-balanced liner `X` with
     `|X|_2 < |X| < |X|_2^3 - 2 * |X|_2^2 + 2 * |X|_2` is a ranked plane. -/
 theorem isRanked_and_isPlaneLiner_of_isKBalancedWith_two_lt {k : ℕ}
     (h2 : IsKBalancedWith X 2 (k : Cardinal.{u}))
@@ -1358,7 +1397,7 @@ theorem isRanked_and_isPlaneLiner_of_isKBalancedWith_two_lt {k : ℕ}
     have hAuniv : A = Set.univ := hplane_eq_univ A ⟨hA, hA3⟩
     exact Subset.antisymm hAB (hAuniv ▸ subset_univ B)
 
-/-- Theorem 3.3.18: Every affine liner `X` is `2`-balanced. -/
+/-- Theorem 3.3.19: Every affine liner `X` is `2`-balanced. -/
 theorem isKBalanced_two_of_isAffine (hAff : IsAffine X) : IsKBalanced X 2 := by
   refine isKBalanced_two_of_concurrent_eq fun {L Λ} hconc => ?_
   have hEq : L ≠ Λ := hconc.ne
@@ -1416,14 +1455,14 @@ theorem isKBalanced_two_of_isAffine (hAff : IsAffine X) : IsKBalanced X 2 := by
     Cardinal.mk_union_of_disjoint disjoint_sdiff_self_left,
     hcard_diff, mk_pair_eq_two hao.symm, mk_pair_eq_two hbo.symm]
 
-/-- Remark 3.3.19: The order of an affine liner `X` is the common cardinality of all its lines
+/-- Remark 3.3.20: The order of an affine liner `X` is the common cardinality of all its lines
     (guaranteed to exist by Theorem 3.3.18). -/
 noncomputable def affineOrder (X : Type u) [Liner X] (hAff : IsAffine X) : Cardinal.{u} :=
   Classical.choose (isKBalanced_two_of_isAffine hAff)
 
-/-! ### Propositions 3.3.23–3.3.24, Corollaries 3.3.25, 3.3.27–3.3.28, Exercise 3.3.29 -/
+/-! ### Propositions 3.3.24–3.3.25, Corollaries 3.3.26, 3.3.28–3.3.29, Exercise 3.3.30 -/
 
-/-- Proposition 3.3.23: Let `L, Λ` be two intersecting lines in a (projective) proaffine liner `X`.
+/-- Proposition 3.3.24: Let `L, Λ` be two intersecting lines in a (projective) proaffine liner `X`.
     If `flatHull (L ∪ Λ) ≠ L ∪ Λ`, then `#L ≤ #Λ + 1` (and `#L = #Λ`). -/
 theorem mk_line_of_inter_of_isProaffine_or_isProjective
     {L Λ : Set X} (hL : IsLine L) (hΛ : IsLine Λ) (hinter : (L ∩ Λ).Nonempty)
@@ -1565,7 +1604,7 @@ theorem mk_line_of_inter_of_isProaffine_or_isProjective
       exact ⟨hyΛ, x, hxL, hc_xy⟩
     rw [← hL_split, ← hΛ_split, ← hdom_eq, ← hrng_eq, hdom_eq_rng]
 
-/-- Proposition 3.3.24: If a liner `X` is `3`-long, then `flatHull (L ∪ Λ) ≠ L ∪ Λ`
+/-- Proposition 3.3.25: If a liner `X` is `3`-long, then `flatHull (L ∪ Λ) ≠ L ∪ Λ`
     for any distinct lines `L, Λ` in `X`. -/
 theorem flatHull_union_ne_union_of_isLong_three (h3 : IsLong X 3)
     {L Λ : Set X} (hL : IsLine L) (hΛ : IsLine Λ) (hne : L ≠ Λ) :
@@ -1591,7 +1630,7 @@ theorem flatHull_union_ne_union_of_isLong_three (h3 : IsLong X 3)
   rw [heq] at hz_hull
   exact hz_hull.elim hzL hzΛ
 
-/-- Corollary 3.3.25: Every `3`-long projective liner `X` is `2`-balanced. -/
+/-- Corollary 3.3.26: Every `3`-long projective liner `X` is `2`-balanced. -/
 theorem isKBalanced_two_of_isLong_three_and_isProjective
     (h3 : IsLong X 3) (hProj : IsProjective X) : IsKBalanced X 2 :=
   isKBalanced_two_of_concurrent_eq fun hconc =>
@@ -1599,7 +1638,7 @@ theorem isKBalanced_two_of_isLong_three_and_isProjective
       (let ⟨o, ho, _⟩ := hconc.2.2; ⟨o, ho⟩)
       (flatHull_union_ne_union_of_isLong_three h3 hconc.1 hconc.2.1 hconc.ne)).2 hProj
 
-/-- Corollary 3.3.27: Any lines `L, Λ` in a `3`-long proaffine liner `X` satisfy `#L ≤ #Λ + 2`. -/
+/-- Corollary 3.3.28: Any lines `L, Λ` in a `3`-long proaffine liner `X` satisfy `#L ≤ #Λ + 2`. -/
 theorem mk_line_le_add_two_of_isLong_three_and_isProaffine
     (h3 : IsLong X 3) (hProaff : IsProaffine X)
     {L Λ : Set X} (hL : IsLine L) (hΛ : IsLine Λ) :
@@ -1629,7 +1668,7 @@ theorem mk_line_le_add_two_of_isLong_three_and_isProaffine
       _ = #(line y w₂) + (1 + 1) := add_assoc _ _ _
       _ = #(line y w₂) + 2 := by rw [one_add_one_eq_two]
 
-/-- Corollary 3.3.28: Every `ℵ₀`-long proaffine liner is `2`-balanced. -/
+/-- Corollary 3.3.29: Every `ℵ₀`-long proaffine liner is `2`-balanced. -/
 theorem isKBalanced_two_of_isLong_aleph0_and_isProaffine
     (hInf : IsLong X ℵ₀) (hProaff : IsProaffine X) : IsKBalanced X 2 := by
   have h3 : IsLong X 3 := fun S hS =>
@@ -1642,7 +1681,7 @@ theorem isKBalanced_two_of_isLong_aleph0_and_isProaffine
   exact isKBalanced_two_of_concurrent_eq fun hconc =>
     le_antisymm (hle hconc.1 hconc.2.1) (hle hconc.2.1 hconc.1)
 
-/-- Exercise 3.3.29: A liner `X` is proaffine if every line in `X` contains at most 3 points. -/
+/-- Exercise 3.3.30: A liner `X` is proaffine if every line in `X` contains at most 3 points. -/
 theorem isProaffine_of_mk_line_le_three (h3 : ∀ L : Set X, IsLine L → #L ≤ 3) :
     IsProaffine X := by
   intro o x y p ⟨hpxy, _⟩
@@ -1685,7 +1724,7 @@ theorem isProaffine_of_mk_line_le_three (h3 : ∀ L : Set X, IsLine L → #L ≤
         refine ⟨o, refl_left o y, fun v ⟨hvoy, hvo⟩ => hbase v ?_⟩
         exact Or.inr (hex v hvoy hvo)
 
-/-- Remark 3.3.32: A projective liner `X` has finite *order* `n : ℕ` if every line in `X`
+/-- Remark 3.3.33: A projective liner `X` has finite *order* `n : ℕ` if every line in `X`
     has cardinality `n + 1` (i.e., `X` is `2`-balanced with `|X|₂ = n + 1`). -/
 def HasProjectiveOrder (X : Type u) [Liner X] (n : ℕ) : Prop :=
   IsProjective X ∧ IsKBalancedWith X 2 ((n + 1 : ℕ) : Cardinal.{u})

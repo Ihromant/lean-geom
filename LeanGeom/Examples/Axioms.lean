@@ -9,8 +9,8 @@ Reusable concrete liner constructions and textbook examples from Chapter 3 of *L
 - `z13Liner` — 13-element proaffine ranked liner that is not 3-regular (Example 3.1.7)
 - `trivial3Liner` — 3-element affine hyperbolic liner that is not Bolyai
 - `nearPencil4Liner` — 4-element near-pencil (0-parallel, 3-balanced, not 2-balanced)
-- `taoLiner` — Terence Tao's 27-element affine 2-balanced liner (Example 3.3.21)
-- `ex3326Liner` — projective liner with prescribed line cardinalities `K` (Example 3.3.26)
+- `taoLiner` — Terence Tao's 27-element affine 2-balanced liner (Example 3.3.22)
+- `ex3327Liner` — projective liner with prescribed line cardinalities `K` (Example 3.3.27)
 -/
 
 open Set Cardinal
@@ -102,9 +102,9 @@ def nearPencil4Liner : Liner (Fin 4) :=
     (fun ⟨hx, hy, hz⟩ => ⟨⟨hx, hz, hy⟩, ⟨hy, hx, hz⟩⟩)
     (fun _ _ ⟨ha, hx, hb⟩ ⟨_, hy, _⟩ => ⟨⟨hx, ha, hy⟩, ⟨hx, hb, hy⟩⟩)
 
-/-! ### Example 3.3.21 (Terence Tao's `taoLiner`) -/
+/-! ### Example 3.3.22 (Terence Tao's `taoLiner`) -/
 
-/-- Underlying point type `𝔽₃² × 𝔽₃` for Terence Tao's Example 3.3.21. -/
+/-- Underlying point type `𝔽₃² × 𝔽₃` for Terence Tao's Example 3.3.22. -/
 abbrev TaoPt := Fin 3 × Fin 3 × Fin 3
 
 /-- The even function `f : 𝔽₃² → 𝔽₃` with `f⁻¹(1) = {(0, 1), (0, -1)}`. -/
@@ -158,7 +158,7 @@ lemma taoThird_ne_left {p r : TaoPt} (h : p ≠ r) : taoThird p r ≠ p := by
   have hx3 : x₃ = z₃ := hneg0 x₃ z₃ h3
   subst hx3; rfl
 
-/-- Tao's 27-element liner from Example 3.3.21. -/
+/-- Tao's 27-element liner from Example 3.3.22. -/
 @[instance_reducible]
 def taoLiner : Liner TaoPt :=
   ofThirdPoint taoThird taoThird_comm (fun _ => taoThird_invol _ _) taoThird_ne_left
@@ -254,7 +254,7 @@ lemma taoLiner_not_hasKExchange_three : ¬ HasKExchange TaoPt 3 := by
   rw [← flatHull_insert_flatHull, flatHull_pair] at hu_in
   exact tao_u_not_mem_flatHull_v hu_in
 
-/-- Example 3.3.21 (Terence Tao): There exists a `2`-balanced liner `X` with `|X|_2 = 3`
+/-- Example 3.3.22 (Terence Tao): There exists a `2`-balanced liner `X` with `|X|_2 = 3`
     that is not `3`-balanced and does not have the `3`-Exchange Property. -/
 theorem exists_tao_balanced2_not_balanced3_not_kExchange3 :
     ∃ (Y : Type) (_ : Liner Y),
@@ -318,9 +318,9 @@ theorem exercise_3_2_14 :
     (hall_regular_tfae hHall).out 3 4
   exact ⟨Liner.Examples.Hall81, inst, hAff, h3Reg, fun h4Reg => hNot4Rk (h34.mp h4Reg)⟩
 
-/-- **Exercise 3.3.22**: There exists an affine 3-regular liner which is 3-balanced
+/-- **Exercise 3.3.23**: There exists an affine 3-regular liner which is 3-balanced
     but not 4-balanced (witnessed by Example 4.1.11, Hall's 81-point liner). -/
-theorem exercise_3_3_22 :
+theorem exercise_3_3_23 :
     ∃ (X : Type) (inst : Liner X),
       @IsAffine X inst ∧ @IsKRegular X inst 3 ∧
       @IsKBalanced X inst 3 ∧ ¬ @IsKBalanced X inst 4 := by
@@ -393,22 +393,22 @@ lemma taoLiner_parallel_disjoint {o x y : TaoPt} (hy : y ∉ @line TaoPt taoLine
   · exact hy (hne_t x o y (by rwa [taoThird_comm (taoThird x y)]) ▸ refl_left o x)
   · exact hne_t_ox h
 
-/-! ### Example 3.3.26 (`ex3326Liner`) -/
+/-! ### Example 3.3.27 (`ex3327Liner`) -/
 
-/-- Carrier `⋃ k ∈ K, {k} × k` for Example 3.3.26 (in `Type (u + 1)` so it works for any
+/-- Carrier `⋃ k ∈ K, {k} × k` for Example 3.3.27 (in `Type (u + 1)` so it works for any
     set `K : Set Cardinal.{u}` without a smallness assumption). -/
-abbrev Ex3326Pt (K : Set Cardinal.{u}) : Type (u + 1) :=
+abbrev Ex3327Pt (K : Set Cardinal.{u}) : Type (u + 1) :=
   Σ k : K, ULift.{u + 1, u} k.1.out
 
-/-- Liner structure on `Ex3326Pt K`. -/
+/-- Liner structure on `Ex3327Pt K`. -/
 @[instance_reducible]
-def ex3326Liner (K : Set Cardinal.{u}) : Liner (Ex3326Pt K) :=
-  ofStrictCollinear (fun x y z : Ex3326Pt K => x.1 = y.1 ∧ x.1 = z.1)
+def ex3327Liner (K : Set Cardinal.{u}) : Liner (Ex3327Pt K) :=
+  ofStrictCollinear (fun x y z : Ex3327Pt K => x.1 = y.1 ∧ x.1 = z.1)
     (fun ⟨hxy, hxz⟩ => ⟨⟨hxz, hxy⟩, ⟨hxy.symm, hxy.symm.trans hxz⟩⟩)
     (fun _ _ ⟨hax, hab⟩ ⟨hay, _⟩ =>
       ⟨⟨hax.symm, hax.symm.trans hay⟩, ⟨hax.symm.trans hab, hax.symm.trans hay⟩⟩)
 
-/-- Example 3.3.26: For every set `K` of non-zero cardinals with `1, 2 ∈ K`, there exists a
+/-- Example 3.3.27: For every set `K` of non-zero cardinals with `1, 2 ∈ K`, there exists a
     projective liner `Y` of cardinality `∑ k ∈ K, k` and rank `2 * #K - 1` whose set of
     point-pair line cardinalities `{#(line x y) | x, y ∈ Y}` equals `K`. -/
 theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
@@ -418,17 +418,17 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
       #Y = Cardinal.sum (fun k : K => Cardinal.lift.{u + 1, u} k.1) ∧
       rank (Set.univ : Set Y) = cardSubOne (2 * #K) ∧
       {#(line x y) | (x : Y) (y : Y)} = Cardinal.lift.{u + 1, u} '' K := by
-  let : Liner (Ex3326Pt K) := ex3326Liner K
-  have hfiber_card : ∀ k : K, #{z : Ex3326Pt K | z.1 = k} = Cardinal.lift.{u + 1, u} k.1 := by
+  let : Liner (Ex3327Pt K) := ex3327Liner K
+  have hfiber_card : ∀ k : K, #{z : Ex3327Pt K | z.1 = k} = Cardinal.lift.{u + 1, u} k.1 := by
     intro k
-    let e : {z : Ex3326Pt K | z.1 = k} ≃ ULift.{u + 1, u} k.1.out :=
+    let e : {z : Ex3327Pt K | z.1 = k} ≃ ULift.{u + 1, u} k.1.out :=
       { toFun := fun ⟨⟨j, a⟩, hj⟩ => hj ▸ a
         invFun := fun a => ⟨⟨k, a⟩, rfl⟩
         left_inv := fun ⟨⟨j, a⟩, hj⟩ => by subst hj; rfl
         right_inv := fun _ => rfl }
     rw [Cardinal.mk_congr e, Cardinal.mk_uLift, Cardinal.mk_out]
-  have hline_same : ∀ {x y : Ex3326Pt K}, x ≠ y → x.1 = y.1 →
-      line x y = {z : Ex3326Pt K | z.1 = x.1} := by
+  have hline_same : ∀ {x y : Ex3327Pt K}, x ≠ y → x.1 = y.1 →
+      line x y = {z : Ex3327Pt K | z.1 = x.1} := by
     intro x y hxy h1eq
     ext z
     constructor
@@ -450,7 +450,7 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
     have hle1' : k ≤ 1 :=
       Cardinal.lift_le.{u + 1, u}.mp (by simpa only [Cardinal.lift_one] using hle1)
     exact hk1 (le_antisymm hle1' (Cardinal.one_le_iff_ne_zero.mpr (hpos k hk)))
-  refine ⟨Ex3326Pt K, ex3326Liner K, ?_, ?_, ?_, ?_⟩
+  refine ⟨Ex3327Pt K, ex3327Liner K, ?_, ?_, ?_, ?_⟩
   · intro o x y p hpxy v ⟨hvoy, hvp⟩
     rcases hpxy with rfl | rfl | ⟨hxy, hxp, hxy1⟩
     · exact ⟨p, refl_right v p, refl_right o p⟩
@@ -496,12 +496,12 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
     rw [← hcard_rank]
     apply le_antisymm
     · let x₁ : ULift.{u + 1, u} (1 : Cardinal.{u}).out := ULift.up (Classical.choice h1ne)
-      let g₁ : {k : K // k.1 ≠ 1} → Ex3326Pt K :=
+      let g₁ : {k : K // k.1 ≠ 1} → Ex3327Pt K :=
         fun k => ⟨k.1, Classical.choose (htwo k.1.2 k.2)⟩
-      let g₂ : {k : K // k.1 ≠ 1} → Ex3326Pt K :=
+      let g₂ : {k : K // k.1 ≠ 1} → Ex3327Pt K :=
         fun k => ⟨k.1, Classical.choose (Classical.choose_spec (htwo k.1.2 k.2))⟩
-      let B : Set (Ex3326Pt K) := {⟨⟨1, h1⟩, x₁⟩} ∪ Set.range g₁ ∪ Set.range g₂
-      have hspan : (Set.univ : Set (Ex3326Pt K)) ⊆ flatHull B := by
+      let B : Set (Ex3327Pt K) := {⟨⟨1, h1⟩, x₁⟩} ∪ Set.range g₁ ∪ Set.range g₂
+      have hspan : (Set.univ : Set (Ex3327Pt K)) ⊆ flatHull B := by
         intro ⟨k, c⟩ _
         by_cases hk1 : k.1 = 1
         · have hk_eq : k = ⟨1, h1⟩ := Subtype.ext hk1
@@ -518,14 +518,14 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
           have hne_g : g₁ k' ≠ g₂ k' := fun heq =>
             Classical.choose_spec (Classical.choose_spec (htwo k'.1.2 k'.2))
               (eq_of_heq (Sigma.mk.inj heq).2)
-          have hmem : (⟨k, c⟩ : Ex3326Pt K) ∈ line (g₁ k') (g₂ k') := by
+          have hmem : (⟨k, c⟩ : Ex3327Pt K) ∈ line (g₁ k') (g₂ k') := by
             rw [hline_same hne_g rfl]
             rfl
           exact isFlat_flatHull B (g₁ k') hg1 (g₂ k') hg2 hmem
       have hB_le : #B ≤ 1 + 2 * #{k : K // k.1 ≠ 1} := by
-        calc #B ≤ #({⟨⟨1, h1⟩, x₁⟩} ∪ Set.range g₁ : Set (Ex3326Pt K)) + #(Set.range g₂) :=
+        calc #B ≤ #({⟨⟨1, h1⟩, x₁⟩} ∪ Set.range g₁ : Set (Ex3327Pt K)) + #(Set.range g₂) :=
               Cardinal.mk_union_le _ _
-          _ ≤ #({⟨⟨1, h1⟩, x₁⟩} : Set (Ex3326Pt K)) + #(Set.range g₁) + #(Set.range g₂) :=
+          _ ≤ #({⟨⟨1, h1⟩, x₁⟩} : Set (Ex3327Pt K)) + #(Set.range g₁) + #(Set.range g₂) :=
               add_le_add (Cardinal.mk_union_le _ _) le_rfl
           _ ≤ 1 + #{k : K // k.1 ≠ 1} + #{k : K // k.1 ≠ 1} := by
               rw [Cardinal.mk_singleton]
@@ -533,10 +533,10 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
           _ = 1 + (#{k : K // k.1 ≠ 1} + #{k : K // k.1 ≠ 1}) := add_assoc _ _ _
           _ = 1 + 2 * #{k : K // k.1 ≠ 1} := by rw [two_mul]
       exact le_trans (rank_le_mk_of_subset_flatHull hspan) hB_le
-    · rcases exists_set_mk_eq_rank (Set.univ : Set (Ex3326Pt K)) with ⟨B, hspan, hBmk⟩
+    · rcases exists_set_mk_eq_rank (Set.univ : Set (Ex3327Pt K)) with ⟨B, hspan, hBmk⟩
       rw [← hBmk]
-      let B₁ : Set (Ex3326Pt K) := {p ∈ B | p.1.1 = 1}
-      let Brest : Set (Ex3326Pt K) := {p ∈ B | p.1.1 ≠ 1}
+      let B₁ : Set (Ex3327Pt K) := {p ∈ B | p.1.1 = 1}
+      let Brest : Set (Ex3327Pt K) := {p ∈ B | p.1.1 ≠ 1}
       have hB_eq : B = B₁ ∪ Brest := by
         ext p; simp only [B₁, Brest, mem_union, mem_ofPred_eq]
         by_cases h : p.1.1 = 1 <;> simp [h]
@@ -546,7 +546,7 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
         have hne_B₁ : B₁.Nonempty := by
           by_contra hempty
           rw [Set.not_nonempty_iff_eq_empty] at hempty
-          let F : Set (Ex3326Pt K) := {p : Ex3326Pt K | p.1.1 ≠ 1}
+          let F : Set (Ex3327Pt K) := {p : Ex3327Pt K | p.1.1 ≠ 1}
           have hF_flat : IsFlat F := by
             intro x hx y hy z hz
             rcases hz with rfl | rfl | ⟨_, hxz, _⟩
@@ -556,12 +556,12 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
           have hBF : B ⊆ F := fun p hp => fun hp1 => by
             have : p ∈ B₁ := ⟨hp, hp1⟩
             rw [hempty] at this; exact this
-          have hmem : (⟨⟨1, h1⟩, ULift.up (Classical.choice h1ne)⟩ : Ex3326Pt K) ∈ F :=
+          have hmem : (⟨⟨1, h1⟩, ULift.up (Classical.choice h1ne)⟩ : Ex3327Pt K) ∈ F :=
             flatHull_minimal hF_flat hBF (hspan (mem_univ _))
           exact hmem rfl
         exact Cardinal.one_le_iff_ne_zero.mpr (Cardinal.mk_ne_zero_iff.mpr hne_B₁.to_subtype)
       have hBrest_ge : 2 * #{k : K // k.1 ≠ 1} ≤ #Brest := by
-        let e : Brest ≃ Σ k : {k : K // k.1 ≠ 1}, {p : Ex3326Pt K | p ∈ B ∧ p.1 = k.1} :=
+        let e : Brest ≃ Σ k : {k : K // k.1 ≠ 1}, {p : Ex3327Pt K | p ∈ B ∧ p.1 = k.1} :=
           { toFun := fun ⟨p, hpB, hpne⟩ => ⟨⟨p.1, hpne⟩, ⟨p, hpB, rfl⟩⟩
             invFun := fun ⟨⟨k, hkne⟩, ⟨p, hpB, hpk⟩⟩ => ⟨p, hpB, hpk ▸ hkne⟩
             left_inv := fun ⟨_, _, _⟩ => rfl
@@ -571,12 +571,12 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
               rfl }
         rw [Cardinal.mk_congr e, Cardinal.mk_sigma]
         have hfib_ge2 : ∀ k : {k : K // k.1 ≠ 1},
-            (2 : Cardinal.{u + 1}) ≤ #{p : Ex3326Pt K | p ∈ B ∧ p.1 = k.1} := by
+            (2 : Cardinal.{u + 1}) ≤ #{p : Ex3327Pt K | p ∈ B ∧ p.1 = k.1} := by
           intro k
-          set Bk : Set (Ex3326Pt K) := {p : Ex3326Pt K | p ∈ B ∧ p.1 = k.1}
+          set Bk : Set (Ex3327Pt K) := {p : Ex3327Pt K | p ∈ B ∧ p.1 = k.1}
           have hnot_ss : ¬ Bk.Subsingleton := by
             intro hss
-            let F : Set (Ex3326Pt K) := {p : Ex3326Pt K | p.1 ≠ k.1} ∪ Bk
+            let F : Set (Ex3327Pt K) := {p : Ex3327Pt K | p.1 ≠ k.1} ∪ Bk
             have hF_flat : IsFlat F := by
               intro x hx y hy z hz
               rcases hz with rfl | rfl | ⟨hxy, hxz, hxy1⟩
@@ -593,7 +593,7 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
               by_cases hpk : p.1 = k.1
               · exact Or.inr ⟨hp, hpk⟩
               · exact Or.inl hpk
-            have hsub_fib : {p : Ex3326Pt K | p.1 = k.1} ⊆ Bk := fun p hp => by
+            have hsub_fib : {p : Ex3327Pt K | p.1 = k.1} ⊆ Bk := fun p hp => by
               rcases flatHull_minimal hF_flat hBF (hspan (mem_univ p)) with hne | hBk
               · exact (hne hp).elim
               · exact hBk
@@ -604,7 +604,7 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
             exact k.2 (le_antisymm (Cardinal.lift_le.mp hle1)
               (Cardinal.one_le_iff_ne_zero.mpr (hpos k.1.1 k.1.2)))
           rcases Set.not_subsingleton_iff.mp hnot_ss with ⟨p, hp, q, hq, hpq⟩
-          calc (2 : Cardinal.{u + 1}) = #({p, q} : Set (Ex3326Pt K)) := (mk_pair_eq_two hpq).symm
+          calc (2 : Cardinal.{u + 1}) = #({p, q} : Set (Ex3327Pt K)) := (mk_pair_eq_two hpq).symm
             _ ≤ #Bk := Cardinal.mk_le_mk_of_subset
                 (fun z hz => by rcases hz with rfl | rfl <;> assumption)
         calc 2 * #{k : K // k.1 ≠ 1}
@@ -612,7 +612,7 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
           _ = Cardinal.sum (fun _ : {k : K // k.1 ≠ 1} => (2 : Cardinal.{u + 1})) := by
               simp only [Cardinal.sum_const, Cardinal.lift_id]
           _ ≤ Cardinal.sum
-                (fun k : {k : K // k.1 ≠ 1} => #{p : Ex3326Pt K | p ∈ B ∧ p.1 = k.1}) :=
+                (fun k : {k : K // k.1 ≠ 1} => #{p : Ex3327Pt K | p ∈ B ∧ p.1 = k.1}) :=
               Cardinal.sum_le_sum _ _ hfib_ge2
       rw [hB_eq, Cardinal.mk_union_of_disjoint hdisj]
       exact add_le_add hB₁_ge hBrest_ge
@@ -626,21 +626,21 @@ theorem exists_projective_liner_with_line_cards (K : Set Cardinal.{u})
       · by_cases h1eq : x.1 = y.1
         · rw [hline_same hxy h1eq, hfiber_card x.1]
           exact ⟨x.1.1, x.1.2, rfl⟩
-        · have hpair : line x y = ({x, y} : Set (Ex3326Pt K)) := by
+        · have hpair : line x y = ({x, y} : Set (Ex3327Pt K)) := by
             ext z
             change (z = x ∨ z = y ∨ (x ≠ y ∧ x.1 = z.1 ∧ x.1 = y.1)) ↔
-              z ∈ ({x, y} : Set (Ex3326Pt K))
+              z ∈ ({x, y} : Set (Ex3327Pt K))
             simp only [mem_insert_iff, mem_singleton_iff, h1eq, and_false, or_false]
           rw [hpair, mk_pair_eq_two hxy]
           exact ⟨2, h2, by simp⟩
     · rintro ⟨k, hk, rfl⟩
       by_cases hk1 : k = 1
       · subst hk1
-        let x : Ex3326Pt K := ⟨⟨1, hk⟩, ULift.up (Classical.choice h1ne)⟩
+        let x : Ex3327Pt K := ⟨⟨1, hk⟩, ULift.up (Classical.choice h1ne)⟩
         exact ⟨x, x, by rw [line_self, Cardinal.mk_singleton, Cardinal.lift_one]⟩
       · rcases htwo hk hk1 with ⟨a, b, hab⟩
-        let x : Ex3326Pt K := ⟨⟨k, hk⟩, a⟩
-        let y : Ex3326Pt K := ⟨⟨k, hk⟩, b⟩
+        let x : Ex3327Pt K := ⟨⟨k, hk⟩, a⟩
+        let y : Ex3327Pt K := ⟨⟨k, hk⟩, b⟩
         have hxy : x ≠ y := fun h => hab (eq_of_heq (Sigma.mk.inj h).2)
         exact ⟨x, y, by rw [hline_same hxy rfl, hfiber_card ⟨k, hk⟩]⟩
 

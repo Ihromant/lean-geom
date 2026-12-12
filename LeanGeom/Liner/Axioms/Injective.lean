@@ -4,9 +4,9 @@ import Mathlib.Data.Set.Finite.Lattice
 /-!
 # Injective Subliners in `ℵ₀`-Long Planes (§3.8)
 
-Theorem 3.8.11 (existence of an injective balanced subliner `Y ⊆ X` of cardinality and rank `ℵ₀`
+Theorem 3.8.14 (existence of an injective balanced subliner `Y ⊆ X` of cardinality and rank `ℵ₀`
 with `|Y|₂ = λ` and `|Y|_κ = ℵ₀` for `κ ≥ 3` in any `ℵ₀`-long plane `X`, via the `2^i 3^j (6k+1)`
-inductive sequence), together with Questions 3.8.16–3.8.17.
+inductive sequence).
 -/
 
 open Set Cardinal
@@ -196,9 +196,9 @@ lemma exists_point_on_line_avoiding_finset (hInf : IsLong X ℵ₀)
     Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hxy, hne⟩
   exact hp_not (Or.inr (mem_biUnion hq ⟨hpab, hpxy⟩))
 
-/-! ### Theorem 3.8.11 -/
+/-! ### Theorem 3.8.14 -/
 
-/-- Theorem 3.8.11: In every `ℵ₀`-long plane `X`, for every cardinal `lam ∈ [3, ℵ₀]`,
+/-- Theorem 3.8.14: In every `ℵ₀`-long plane `X`, for every cardinal `lam ∈ [3, ℵ₀]`,
     there exists an injective balanced subliner `Y ⊆ X` such that:
     (1) `#Y = ℵ₀` and `rank (Set.univ : Set Y) = ℵ₀`;
     (2) `|Y|₂ = lam` and `|Y|_κ = ℵ₀` for every cardinal `κ ≥ 3`. -/
@@ -349,7 +349,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
   have hidx_min : ∀ z : Y, ∀ k < idx z, y k ≠ z.1 := fun z k hk => Nat.find_min z.2 hk
   have hidx_ne0 : ∀ {z : Y}, 0 < idx z → y (idx z) ≠ y 0 := fun {z} hpos heq =>
     hidx_min z 0 hpos (heq.symm.trans (hidx_spec z))
-  -- Claim 3.8.12: `Y` is injective (via Proposition 3.2.9)
+  -- Claim 3.8.15: `Y` is injective (via Proposition 3.2.9)
   have hY_inj : IsInjective Y := by
     rw [isInjective_iff_no_four_pairwise_concurrent]
     intro L₁ L₂ L₃ L₄ hL₁ hL₂ hL₃ hL₄ h12 h13 h14 h23 h24 h34 h123 h124 h134 h234
@@ -457,7 +457,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
         (lt_of_le_of_ne (by omega) (hidx_ne hne_23_34))
         (lt_of_le_of_ne (by omega) (hidx_ne hne_14_34))
         (lt_of_le_of_ne (by omega) (hidx_ne hne_24_34))
-  -- Claim 3.8.13: `Y` is 2-balanced with `|Y|₂ = lam`
+  -- Claim 3.8.16: `Y` is 2-balanced with `|Y|₂ = lam`
   have hY_bal2 : IsKBalancedWith Y 2 lam := by
     rw [isKBalancedWith_two_iff]
     rintro L ⟨a, b, hab, rfl⟩
@@ -598,7 +598,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
         rcases hmem_Ylt.mp (hs hyn_Lf) with ⟨r, hrs, hr⟩
         exact hmem_Ylt.mpr ⟨r, lt_trans hrs hns, hr⟩
       exact h2.2.1 hyn_lt
-  -- Claim 3.8.14: Every flat `F ⊆ Y` of rank `≥ 3` has `#F = ℵ₀`
+  -- Claim 3.8.17: Every flat `F ⊆ Y` of rank `≥ 3` has `#F = ℵ₀`
   have hY_bal3 : ∀ κ : Cardinal.{u}, 3 ≤ κ → IsKBalancedWith Y κ ℵ₀ := by
     intro κ hκ F hF hFrank
     apply le_antisymm
@@ -697,7 +697,7 @@ theorem exists_injective_subliner_of_isLong_aleph0_plane
       exact hline_ne <| (line_eq_of_mem hp₁ hp₂ hp₁₂).symm.trans
         ((show line p₁ p₂ = line q₁ q₂ by
           ext w; exact Set.ext_iff.mp heq_X w.1).trans (line_eq_of_mem hq₁ hq₂ hq₁₂))
-  -- Claim 3.8.15: `rank (Set.univ : Set Y) = ℵ₀`
+  -- Claim 3.8.18: `rank (Set.univ : Set Y) = ℵ₀`
   have hY_rank : rank (Set.univ : Set Y) = ℵ₀ := by
     apply le_antisymm
     · exact le_trans (rank_le_mk _) (by rw [Cardinal.mk_univ]; exact le_of_eq hY_card)

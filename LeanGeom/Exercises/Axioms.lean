@@ -6,7 +6,7 @@ import Mathlib.Analysis.Real.Sqrt
 
 Standalone and counterexample-based textbook exercises from Chapter 3 of *Liner Geometry*:
 - `exists_affine_and_hyperbolic_not_bolyai` (Exercise 3.2.7 counterexample)
-- `exists_zeroParallel_balanced3_not_balanced2` (Exercise 3.3.12)
+- `exists_zeroParallel_balanced3_not_balanced2` (Exercise 3.3.13)
 - `exists_affine_not_isKRegular_three` (Exercise 3.6.9)
 - `exists_proaffine_ranked_not_isKRegular_three` (Exercise 3.6.10)
 -/
@@ -468,9 +468,9 @@ theorem exists_proaffine_not_projective_not_affine :
     rw [heq03, mk_pair_eq_two (by decide)] at h03
     exact (by exact_mod_cast (by decide : (3 : ℕ) ≠ 2) : (3 : Cardinal) ≠ 2) (h01.trans h03.symm)
 
-/-! ### Exercise 3.3.12 -/
+/-! ### Exercise 3.3.13 -/
 
-/-- Exercise 3.3.12: A `0`-parallel liner which is `3`-balanced but not `2`-balanced. -/
+/-- Exercise 3.3.13: A `0`-parallel liner which is `3`-balanced but not `2`-balanced. -/
 theorem exists_zeroParallel_balanced3_not_balanced2 :
     ∃ (Y : Type) (_ : Liner Y), IsKParallel Y 0 ∧ IsKBalanced Y 3 ∧ ¬ IsKBalanced Y 2 := by
   let : Liner (Fin 4) := nearPencil4Liner
