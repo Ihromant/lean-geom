@@ -3,6 +3,7 @@ import LeanGeom.Liner.Axioms
 import LeanGeom.Liner.Playfair
 import LeanGeom.Liner.Modularity
 import LeanGeom.Liner.Parallelity
+import LeanGeom.Liner.Spread
 
 /-!
 # Liner Geometry

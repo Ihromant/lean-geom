@@ -2,3 +2,4 @@ import LeanGeom.Examples.Foundations
 import LeanGeom.Examples.Axioms
 import LeanGeom.Examples.Playfair
 import LeanGeom.Examples.Modularity
+import LeanGeom.Examples.Spread
