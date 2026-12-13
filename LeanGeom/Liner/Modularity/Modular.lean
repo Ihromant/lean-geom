@@ -1,5 +1,6 @@
 import Mathlib.Data.List.TFAE
 import LeanGeom.Liner.Modularity.Submodularity
+import LeanGeom.Liner.Axioms.Balanced
 import LeanGeom.Liner.Axioms.Projective
 import LeanGeom.Liner.Playfair.Regularity
 
@@ -10,7 +11,7 @@ This file formalizes:
 - §5.3: Definition 5.3.1 (`IsModular`, `IsWeaklyModular`), Theorem 5.3.2 (`modular_tfae`,
   `weaklyModular_tfae`), and Exercise 5.3.3 (isomorphism invariance).
 - §5.4: Theorem 5.4.1 (`weaklyModular_char_tfae`), Corollary 5.4.2 (`playfair_weaklyModular_tfae`),
-  and Question 5.4.5.
+  and Corollary 5.4.3 (`isBalanced_iff_isKBalanced_two_and_three_of_isWeaklyModular`).
 - §5.5: Theorem 5.5.1 (`modular_char_tfae`).
 -/
 
@@ -502,9 +503,52 @@ theorem playfair_weaklyModular_tfae (hPlay : IsPlayfair X) :
   tfae_have 6 ↔ 7 := hP.out 5 6
   tfae_finish
 
-/-- **Question 5.4.5**: Is every affine ranked liner weakly modular? -/
-def Question_5_4_5 : Prop :=
-  ∀ (X : Type u) [Liner X], IsAffine X → IsRanked X → IsWeaklyModular X
+/-- **Corollary 5.4.3**: A finite weakly modular liner is balanced if and only if it is
+2-balanced and 3-balanced. -/
+theorem isBalanced_iff_isKBalanced_two_and_three_of_isWeaklyModular [Finite X]
+    (hWM : IsWeaklyModular X) :
+    IsBalanced X ↔ IsKBalanced X 2 ∧ IsKBalanced X 3 := by
+  refine ⟨fun hBal => ⟨hBal 2, hBal 3⟩, ?_⟩
+  rintro ⟨⟨μ, h2⟩, ⟨ν, h3⟩⟩
+  by_cases h3rk : (3 : Cardinal.{u}) ≤ rank (Set.univ : Set X)
+  · have ⟨hR, hW⟩ : IsRanked X ∧ IsWeaklyRegular X :=
+      ((weaklyModular_char_tfae (X := X)).out 1 3 rfl rfl).mp hWM
+    obtain ⟨P, hP⟩ := exists_plane_of_three_le_rank_univ h3rk
+    obtain ⟨L, hL, hLP, x, hxP, hxL⟩ := exists_line_and_point_not_mem_of_isPlane hP
+    have hμ_lt_ν : μ < ν := by
+      obtain ⟨m, hm⟩ := Cardinal.lt_aleph0.mp (Cardinal.lt_aleph0_of_finite L)
+      have hle : (m : Cardinal.{u}) + 1 ≤ ν := by
+        rw [← hm, ← Cardinal.mk_insert hxL, ← h3 P hP.1 hP.2]
+        exact Cardinal.mk_le_mk_of_subset (Set.insert_subset hxP hLP)
+      rw [← h2.mk_line hL, hm]
+      exact lt_of_lt_of_le (by norm_cast; omega) hle
+    obtain ⟨_, hpar_imp, _⟩ := balanced2_balanced3_structure h3rk h2 h3
+    obtain ⟨κ, ⟨hPar, _⟩, _⟩ := hpar_imp hμ_lt_ν
+    exact (isBalanced_of_isWeaklyRegular_isKRanked_three_isKBalanced_two_isKParallel
+      hW (hR.isKRanked 3) h2 hPar).1
+  · intro κ
+    by_cases h0 : κ = 0
+    · subst h0
+      refine ⟨0, fun A _ hA => ?_⟩
+      by_contra hne
+      have hAne : A.Nonempty := Set.nonempty_iff_ne_empty.mpr (by
+        rintro rfl; exact hne (by simp))
+      exact rank_ne_zero_of_nonempty hAne hA
+    by_cases h1 : κ = 1
+    · subst h1; exact ⟨1, isKBalancedWith_one⟩
+    by_cases h2' : κ = 2
+    · subst h2'; exact ⟨μ, h2⟩
+    · refine ⟨0, fun A _ hA => False.elim ?_⟩
+      have hle : κ ≤ rank (Set.univ : Set X) := hA ▸ rank_mono (Set.subset_univ A)
+      have hlt : κ < 3 := lt_of_le_of_lt hle (lt_of_not_ge h3rk)
+      obtain ⟨n, rfl⟩ := Cardinal.lt_aleph0.mp
+        (lt_trans hlt (Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩))
+      have hn : n < 3 := by exact_mod_cast hlt
+      match n with
+      | 0 => exact h0 (by norm_cast)
+      | 1 => exact h1 (by norm_cast)
+      | 2 => exact h2' (by norm_cast)
+      | n + 3 => omega
 
 /-! ### §5.5. Characterizing modular liners -/
 

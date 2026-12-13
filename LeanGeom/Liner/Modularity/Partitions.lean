@@ -1,4 +1,3 @@
-import Mathlib.Data.Fintype.Card
 import LeanGeom.Liner.Modularity.Modular
 import LeanGeom.Liner.Axioms.Balanced
 
@@ -305,168 +304,24 @@ theorem mk_plane_eq_mul_of_not_isProjective (hWM : IsWeaklyModular X)
 
 /-! ### Lemma 5.6.4 (Counting in rank-4 flats) -/
 
-/-- Exact cardinality of a rank-4 flat in a weakly regular ranked liner with finite line size `m₂`
-and `p`-parallelism (`l = m₂ + p - 1`). -/
-lemma mk_rank_four_eq_of_isWeaklyRegular (hR : IsRanked X) (hW : IsWeaklyRegular X)
-    {m₂ m₃ p : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃)
-    (hm₃_eq : m₃ = 1 + (m₂ - 1) * (m₂ + p))
-    {Y : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4) :
-    #Y = ((1 + (m₂ - 1) * (1 + (m₂ + p - 1) + (m₂ + p - 1) ^ 2) : ℕ) : Cardinal.{u}) := by
-  classical
-  have hY3 : 3 ≤ rank Y := by rw [hY_rk]; norm_num
-  obtain ⟨L₀, hL₀, hL₀Y, x₀, hx₀Y, hx₀L₀⟩ :=
-    exists_line_and_point_not_mem_of_three_le_rank hY_flat hY3
-  have hm₂_ge2 : 2 ≤ m₂ := by
-    have h := two_le_of_isKBalancedWith_two_of_isLine h2 hL₀
-    exact_mod_cast h
-  let P : Set X := flatHull (insert x₀ L₀)
-  have hP : IsPlane P := isPlane_flatHull_insert hL₀ hx₀L₀
-  have hPY : P ⊆ Y := flatHull_minimal hY_flat (Set.insert_subset hx₀Y hL₀Y)
-  have hPY_ne : P ≠ Y := by
-    intro heq
-    have h34 : (3 : Cardinal.{u}) = 4 := by rw [← hP.2, heq, hY_rk]
-    norm_cast at h34
-  obtain ⟨y, hyY, hyP⟩ := Set.exists_of_ssubset (lt_of_le_of_ne hPY hPY_ne)
-  obtain ⟨o, hoL₀, _, _, _⟩ := hL₀.exists_two_ne
-  have hoP : o ∈ P := subset_flatHull _ (Or.inr hoL₀)
-  have hoy : o ≠ y := fun h => hyP (h ▸ hoP)
-  have hY_eq : flatHull (insert y P) = Y := by
-    have hsub : flatHull (insert y P) ⊆ Y := flatHull_minimal hY_flat (Set.insert_subset hyY hPY)
-    have hrk : rank (flatHull (insert y P)) = 4 := by
-      rw [rank_flatHull_insert_eq_add_one hR hP.1
-        (by rw [hP.2]; exact Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩) hyP, hP.2]
-      norm_num
-    exact hR _ Y (isFlat_flatHull _) hY_flat hsub (hrk.trans hY_rk.symm)
-      (by rw [hrk]; exact Cardinal.lt_aleph0.mpr ⟨4, by norm_cast⟩)
-  let ℒ := linesInThrough P o
-  have hℒ_card : #ℒ = ((m₂ + p : ℕ) : Cardinal.{u}) := by
-    have hpart := mk_flat_eq_one_add_mul_linesInThrough h2 hP.1 hoP
-    rw [h3 P hP.1 hP.2, cardSubOne_nat] at hpart
-    have h1 : ((m₃ : ℕ) : Cardinal.{u}) =
-        1 + ((m₂ - 1 : ℕ) : Cardinal.{u}) * ((m₂ + p : ℕ) : Cardinal.{u}) := by
-      exact_mod_cast hm₃_eq
-    rw [h1] at hpart
-    have hne0 : ((m₂ - 1 : ℕ) : Cardinal.{u}) ≠ 0 := by
-      have : 0 < m₂ - 1 := by omega
-      exact_mod_cast this.ne'
-    exact (cardinal_one_add_mul_left_cancel hne0
-      (hpart.trans (congrArg (1 + ·) (mul_comm _ _)))
-      (Or.inl (Cardinal.lt_aleph0.mpr ⟨m₂ - 1, by norm_cast⟩))).symm
-  let Q : Set X → Set X := fun L => flatHull (insert y L) \ line o y
-  have hQ_card : ∀ L ∈ ℒ, #(Q L) = ((m₃ - m₂ : ℕ) : Cardinal.{u}) := by
-    intro L hL
-    have hQL : IsPlane (flatHull (insert y L)) :=
-      isPlane_flatHull_insert hL.1 (fun hy => hyP (hL.2.2 hy))
-    have hoy_sub : line o y ⊆ flatHull (insert y L) :=
-      hQL.1 o (subset_flatHull _ (Or.inr hL.2.1)) y (subset_flatHull _ (Or.inl rfl))
-    have hadd := Cardinal.mk_sum_compl (s := {z : flatHull (insert y L) | (z : X) ∈ line o y})
-    have hdiff : #(Q L) + #(line o y) = #(flatHull (insert y L)) := by
-      have hdisj : Disjoint (Q L) (line o y) := Set.disjoint_sdiff_left
-      have hunion : Q L ∪ line o y = flatHull (insert y L) := Set.sdiff_union_of_subset hoy_sub
-      rw [← Cardinal.mk_union_of_disjoint hdisj, hunion]
-    rw [h2.mk_line_pair hoy, h3 _ hQL.1 hQL.2] at hdiff
-    have hfin : #(Q L) < ℵ₀ :=
-      lt_of_le_of_lt (Cardinal.mk_le_mk_of_subset Set.sdiff_subset)
-        (by rw [h3 _ hQL.1 hQL.2]; exact Cardinal.lt_aleph0.mpr ⟨m₃, by norm_cast⟩)
-    obtain ⟨q, hq⟩ := Cardinal.lt_aleph0.mp hfin
-    rw [hq] at hdiff ⊢
-    norm_cast at hdiff ⊢
-    omega
-  have hQ_disj : ℒ.PairwiseDisjoint Q := by
-    intro L₁ hL₁ L₂ hL₂ hne
-    rw [Function.onFun, Set.disjoint_left]
-    intro z hz₁ hz₂
-    have hQ₁ : IsPlane (flatHull (insert y L₁)) :=
-      isPlane_flatHull_insert hL₁.1 (fun hy => hyP (hL₁.2.2 hy))
-    have hQ₂ : IsPlane (flatHull (insert y L₂)) :=
-      isPlane_flatHull_insert hL₂.1 (fun hy => hyP (hL₂.2.2 hy))
-    have hP_oz : IsPlane (flatHull (insert z (line o y))) :=
-      isPlane_flatHull_insert ⟨o, y, hoy, rfl⟩ hz₁.2
-    have hsub₁ : flatHull (insert z (line o y)) ⊆ flatHull (insert y L₁) :=
-      flatHull_minimal hQ₁.1 (Set.insert_subset hz₁.1
-        (hQ₁.1 o (subset_flatHull _ (Or.inr hL₁.2.1)) y (subset_flatHull _ (Or.inl rfl))))
-    have hsub₂ : flatHull (insert z (line o y)) ⊆ flatHull (insert y L₂) :=
-      flatHull_minimal hQ₂.1 (Set.insert_subset hz₂.1
-        (hQ₂.1 o (subset_flatHull _ (Or.inr hL₂.2.1)) y (subset_flatHull _ (Or.inl rfl))))
-    have hEq₁ := hR _ _ hP_oz.1 hQ₁.1 hsub₁ (hP_oz.2.trans hQ₁.2.symm)
-      (by rw [hP_oz.2]; exact Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩)
-    have hEq₂ := hR _ _ hP_oz.1 hQ₂.1 hsub₂ (hP_oz.2.trans hQ₂.2.symm)
-      (by rw [hP_oz.2]; exact Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩)
-    have hL₁_eq : flatHull (insert y L₁) ∩ P = L₁ :=
-      flatHull_insert_inter_plane_eq_line hR hP hL₁.1 hL₁.2.2 hyP
-    have hL₂_eq : flatHull (insert y L₂) ∩ P = L₂ :=
-      flatHull_insert_inter_plane_eq_line hR hP hL₂.1 hL₂.2.2 hyP
-    exact hne (by rw [← hL₁_eq, ← hL₂_eq, ← hEq₁, hEq₂])
-  have hQ_union : (⋃ L ∈ ℒ, Q L) = Y \ line o y := by
-    ext z
-    simp only [Set.mem_iUnion, Set.mem_sdiff, Q]
-    constructor
-    · rintro ⟨L, hL, hzL, hzoy⟩
-      exact ⟨flatHull_minimal hY_flat (Set.insert_subset hyY (hL.2.2.trans hPY)) hzL, hzoy⟩
-    · rintro ⟨hzY, hzoy⟩
-      rw [← hY_eq, hW P hP.1 o hoP y hyP] at hzY
-      obtain ⟨x, hxP, hzx⟩ := Set.mem_iUnion₂.mp hzY
-      have hxo : x ≠ o := by
-        intro h
-        subst h
-        apply hzoy
-        rw [← flatHull_pair]
-        exact flatHull_mono (by intro w hw; rcases hw with rfl | rfl | rfl <;> simp) hzx
-      refine ⟨line o x, ⟨⟨o, x, hxo.symm, rfl⟩, pair_subset_line o x (Or.inl rfl),
-        hP.1 o hoP x hxP⟩, ?_, hzoy⟩
-      refine flatHull_mono ?_ hzx
-      intro w hw
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
-      rcases hw with rfl | rfl | rfl
-      · exact Or.inr (pair_subset_line w x (Or.inl rfl))
-      · exact Or.inl rfl
-      · exact Or.inr (pair_subset_line o w (Or.inr rfl))
-  have hoy_sub_Y : line o y ⊆ Y := hY_flat o (hPY hoP) y hyY
-  have hY_mk : #Y = #(Y \ line o y : Set X) + #(line o y) := by
-    rw [← Cardinal.mk_union_of_disjoint Set.disjoint_sdiff_left,
-      Set.sdiff_union_of_subset hoy_sub_Y]
-  have hdiff_mk : #(Y \ line o y : Set X) = ((m₂ + p : ℕ) : Cardinal.{u}) * ((m₃ - m₂ : ℕ) :
-    Cardinal.{u}) := by
-    rw [← hQ_union, mk_biUnion_eq_sum hQ_disj]
-    have hconst : ∀ L : ℒ, #(Q L.1) = ((m₃ - m₂ : ℕ) : Cardinal.{u}) := fun L => hQ_card L.1 L.2
-    simp only [hconst, Cardinal.sum_const, Cardinal.lift_id, hℒ_card]
-  rw [hY_mk, hdiff_mk, h2.mk_line_pair hoy]
-  norm_cast
-  have hm₂_le_m₃ : m₂ ≤ m₃ := by
-    rw [hm₃_eq]
-    have hsub : m₂ - 1 + 1 = m₂ := by omega
-    nlinarith
-  have hm₃_z : (m₃ : ℤ) = 1 + ((m₂ : ℤ) - 1) * ((m₂ : ℤ) + (p : ℤ)) := by
-    zify [show 1 ≤ m₂ by omega] at hm₃_eq
-    exact hm₃_eq
-  zify [show 1 ≤ m₂ by omega, show 1 ≤ m₂ + p by omega, hm₂_le_m₃]
-  rw [hm₃_z]
-  ring
-
-/-- **Lemma 5.6.4**: Let `X` be a weakly modular liner with finite line size `m₂` and plane size
-`m₃`. If `X` is not projective, then for every rank-4 flat `Y ⊆ X`, every plane `P ⊆ Y`, and
-every `y ∈ Y \ P`, there exists a plane `Q ⊆ Y` with `y ∈ Q` and `Disjoint Q P`. -/
-theorem exists_disjoint_plane_in_rank_four (hWM : IsWeaklyModular X) (hNotProj : ¬ IsProjective X)
-    {m₂ m₃ : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃)
-    {Y P : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4)
-    (hP : IsPlane P) (hPY : P ⊆ Y) {y : X} (hyY : y ∈ Y) (hyP : y ∉ P) :
-    ∃ Q : Set X, IsPlane Q ∧ Q ⊆ Y ∧ y ∈ Q ∧ Disjoint Q P := by
-  classical
-  have ⟨hR, hW⟩ : IsRanked X ∧ IsWeaklyRegular X :=
-    ((weaklyModular_char_tfae (X := X)).out 1 3).mp hWM
-  have h3rk : 3 ≤ rank (Set.univ : Set X) :=
-    le_trans (by rw [hY_rk]; norm_num) (rank_mono (Set.subset_univ Y))
+/-- Extract the finite parallelism parameter `p : ℕ` and the identity
+`m₃ = 1 + (m₂ - 1) * (m₂ + p)` from 2- and 3-balance with finite cardinalities when
+`rank X ≥ 3`. -/
+lemma exists_parallel_nat_of_balanced2_balanced3 (h3rk : 3 ≤ rank (Set.univ : Set X))
+    {m₂ m₃ : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃) :
+    2 ≤ m₂ ∧ m₂ < m₃ ∧ ∃ p : ℕ, IsKParallel X p ∧ m₃ = 1 + (m₂ - 1) * (m₂ + p) := by
+  obtain ⟨P, hP⟩ := exists_plane_of_three_le_rank_univ h3rk
   obtain ⟨L, hL, hLP, x, hxP, hxL⟩ := exists_line_and_point_not_mem_of_isPlane hP
   have hm₂_ge2 : 2 ≤ m₂ := by
     exact_mod_cast two_le_of_isKBalancedWith_two_of_isLine h2 hL
-  have hm₂_lt_m₃ : (m₂ : Cardinal.{u}) < (m₃ : Cardinal.{u}) := by
+  have hm₂_lt_m₃ : m₂ < m₃ := by
     have hle : (m₂ : Cardinal.{u}) + 1 ≤ (m₃ : Cardinal.{u}) := by
       rw [← h2.mk_line hL, ← Cardinal.mk_insert hxL, ← h3 P hP.1 hP.2]
       exact Cardinal.mk_le_mk_of_subset (Set.insert_subset hxP hLP)
     have hnat : m₂ + 1 ≤ m₃ := by exact_mod_cast hle
-    exact_mod_cast Nat.lt_of_succ_le hnat
+    omega
   obtain ⟨_, hpar_imp, _⟩ := balanced2_balanced3_structure h3rk h2 h3
-  obtain ⟨p_card, ⟨hPar, hm₃_card⟩, _⟩ := hpar_imp hm₂_lt_m₃
+  obtain ⟨p_card, ⟨hPar, hm₃_card⟩, _⟩ := hpar_imp (by exact_mod_cast hm₂_lt_m₃)
   have hp_fin : p_card < ℵ₀ := by
     by_contra hInf
     rw [not_lt] at hInf
@@ -485,65 +340,51 @@ theorem exists_disjoint_plane_in_rank_four (hWM : IsWeaklyModular X) (hNotProj :
     rw [cardSubOne_nat] at hm₃_card
     have h : m₃ = 1 + (p + m₂) * (m₂ - 1) := by exact_mod_cast hm₃_card
     rw [h]; ring
-  have hm₄_card := mk_rank_four_eq_of_isWeaklyRegular hR hW h2 h3 hm₃_eq hY_flat hY_rk
+  exact ⟨hm₂_ge2, hm₂_lt_m₃, p, hPar, hm₃_eq⟩
+
+/-- Exact cardinality of a rank-4 flat in a weakly regular ranked liner with finite line size `m₂`
+and `p`-parallelism (`l = m₂ + p - 1`), via Theorem 3.3.16. -/
+lemma mk_rank_four_eq_of_isWeaklyRegular (hR : IsRanked X) (hW : IsWeaklyRegular X)
+    {m₂ p : ℕ} (h2 : IsKBalancedWith X 2 m₂) (hPar : IsKParallel X p)
+    {Y : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4) :
+    #Y = ((1 + (m₂ - 1) * (1 + (m₂ + p - 1) + (m₂ + p - 1) ^ 2) : ℕ) : Cardinal.{u}) := by
+  have hY3 : 3 ≤ rank Y := by rw [hY_rk]; norm_num
+  obtain ⟨L₀, hL₀, _, _, _, _⟩ := exists_line_and_point_not_mem_of_three_le_rank hY_flat hY3
+  have hm₂_ge2 : 2 ≤ m₂ := by exact_mod_cast two_le_of_isKBalancedWith_two_of_isLine h2 hL₀
+  have h4 := (isBalanced_of_isWeaklyRegular_isKRanked_three_isKBalanced_two_isKParallel
+    hW (hR.isKRanked 3) h2 hPar).2 4 (by norm_num) Y hY_flat (by rw [hY_rk]; norm_cast)
+  rw [h4, cardSubOne_nat]
+  have hsum : ∑ r ∈ Finset.range 3, (((p : Cardinal.{u}) + ((m₂ - 1 : ℕ) : Cardinal.{u})) ^ r) =
+      ((1 + (m₂ + p - 1) + (m₂ + p - 1) ^ 2 : ℕ) : Cardinal.{u}) := by
+    have hbase : (p : Cardinal.{u}) + ((m₂ - 1 : ℕ) : Cardinal.{u}) =
+        ((m₂ + p - 1 : ℕ) : Cardinal.{u}) := by
+      norm_cast; omega
+    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
+      pow_zero, pow_one, hbase]
+    norm_cast
+  rw [show 4 - 1 = 3 from rfl, hsum]
+  norm_cast
+
+/-- In a ranked weakly regular liner with finite line size `m₂`, plane size `m₃`, and
+`p`-parallelism (`l = m₂ + p - 1`), the number of planes contained in a rank-4 flat `Y`
+and passing through a fixed point `y ∈ Y` equals `1 + l + l ^ 2`. -/
+lemma mk_planes_in_rank_four_through (hR : IsRanked X) (hW : IsWeaklyRegular X)
+    {m₂ m₃ p : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃)
+    (hPar : IsKParallel X p) (hm₃_eq : m₃ = 1 + (m₂ - 1) * (m₂ + p))
+    {Y : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4) {y : X} (hyY : y ∈ Y) :
+    #({Q : Set X | IsPlane Q ∧ Q ⊆ Y ∧ y ∈ Q} : Set (Set X)) =
+      ((1 + (m₂ + p - 1) + (m₂ + p - 1) ^ 2 : ℕ) : Cardinal.{u}) := by
+  classical
+  have hY3 : 3 ≤ rank Y := by rw [hY_rk]; norm_num
+  obtain ⟨L₀, hL₀, _, _, _, _⟩ := exists_line_and_point_not_mem_of_three_le_rank hY_flat hY3
+  have hm₂_ge2 : 2 ≤ m₂ := by exact_mod_cast two_le_of_isKBalancedWith_two_of_isLine h2 hL₀
+  have hm₂_lt_m₃ : m₂ < m₃ := by
+    have : 1 ≤ m₂ - 1 := by omega
+    nlinarith
+  have hm₄_card := mk_rank_four_eq_of_isWeaklyRegular hR hW h2 hPar hY_flat hY_rk
   set l : ℕ := m₂ + p - 1
   set m₄ : ℕ := 1 + (m₂ - 1) * (1 + l + l ^ 2)
-  have hY_fin : Y.Finite := Cardinal.lt_aleph0_iff_set_finite.mp
-    (by rw [hm₄_card]; exact Cardinal.lt_aleph0.mpr ⟨m₄, by norm_cast⟩)
-  have hP_fin : P.Finite := hY_fin.subset hPY
-  let : Fintype Y := hY_fin.fintype
-  let : Fintype P := hP_fin.fintype
-  have hY_fcard : Fintype.card Y = m₄ := by
-    have h := Cardinal.mk_fintype Y
-    rw [hm₄_card] at h
-    exact_mod_cast h.symm
-  have hP_fcard : Fintype.card P = m₃ := by
-    have h := Cardinal.mk_fintype P
-    rw [h3 P hP.1 hP.2] at h
-    exact_mod_cast h.symm
-  by_contra hAllInter
-  push Not at hAllInter
   let 𝒫y : Set (Set X) := {Q | IsPlane Q ∧ Q ⊆ Y ∧ y ∈ Q}
-  let ℒP : Set (Set X) := {L | IsLine L ∧ L ⊆ P}
-  have hbij : #𝒫y = #ℒP := by
-    refine mk_eq_of_rel_bijection (fun Q L => Q = flatHull (insert y L)) ?_ ?_
-    · intro Q hQ
-      have hne : (Q ∩ P).Nonempty := Set.not_disjoint_iff.mp (hAllInter Q hQ.1 hQ.2.1 hQ.2.2)
-      have hU_le : rank (Q ∪ P) ≤ 4 := hY_rk ▸ rank_mono (Set.union_subset hQ.2.1 hPY)
-      have hU_gt : 3 < rank (Q ∪ P) := by
-        refine lt_of_le_of_ne (hP.2 ▸ rank_mono Set.subset_union_right) (fun heq => ?_)
-        have hEq := hR P (flatHull (Q ∪ P)) hP.1 (isFlat_flatHull _)
-          (Set.subset_union_right.trans (subset_flatHull _))
-          (by rw [hP.2, rank_flatHull, ← heq])
-          (by rw [hP.2]; exact Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩)
-        exact hyP (hEq ▸ subset_flatHull _ (Or.inl hQ.2.2))
-      have hU_eq : rank (Q ∪ P) = 4 := cardinal_eq_succ_of_lt_of_le hU_gt hU_le
-      have hMod := hWM Q P hQ.1.1 hP.1 hne
-      unfold IsModularPair at hMod
-      have hI_le : rank (Q ∩ P) ≤ 3 := hP.2 ▸ rank_mono Set.inter_subset_right
-      obtain ⟨nI, hnI⟩ := Cardinal.lt_aleph0.mp
-        (lt_of_le_of_lt hI_le (Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩))
-      rw [hU_eq, hnI, hQ.1.2, hP.2] at hMod
-      norm_cast at hMod
-      have hI_line : IsLine (Q ∩ P) := (isLine_iff_isFlat_and_rank_eq_two _).mpr
-        ⟨isFlat_inter' hQ.1.1 hP.1, by rw [hnI]; norm_cast; omega⟩
-      have hQ_eq : Q = flatHull (insert y (Q ∩ P)) := by
-        have hP' : IsPlane (flatHull (insert y (Q ∩ P))) :=
-          isPlane_flatHull_insert hI_line (fun hy => hyP hy.2)
-        have hsub : flatHull (insert y (Q ∩ P)) ⊆ Q :=
-          flatHull_minimal hQ.1.1 (Set.insert_subset hQ.2.2 Set.inter_subset_left)
-        exact (hR _ Q hP'.1 hQ.1.1 hsub (hP'.2.trans hQ.1.2.symm)
-          (by rw [hP'.2]; exact Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩)).symm
-      refine ⟨Q ∩ P, ⟨⟨hI_line, Set.inter_subset_right⟩, hQ_eq⟩, fun L ⟨hL, hQL⟩ => ?_⟩
-      rw [hQL]
-      exact (flatHull_insert_inter_plane_eq_line hR hP hL.1 hL.2 hyP).symm
-    · intro L hL
-      have hQL : IsPlane (flatHull (insert y L)) :=
-        isPlane_flatHull_insert hL.1 (fun hy => hyP (hL.2 hy))
-      refine ⟨flatHull (insert y L), ⟨⟨hQL, flatHull_minimal hY_flat
-        (Set.insert_subset hyY (hL.2.trans hPY)), subset_flatHull _ (Or.inl rfl)⟩, rfl⟩,
-        fun _ ⟨_, h⟩ => h⟩
-  -- Count ordered pairs `(x, z)` in `Y` generating a plane in `𝒫y`:
   let S_Y : Set (X × X) := {xz | xz.1 ∈ Y ∧ xz.1 ≠ y ∧ xz.2 ∈ Y ∧ xz.2 ∉ line y xz.1}
   have hSY_card : #S_Y = (((m₄ - 1) * (m₄ - m₂) : ℕ) : Cardinal.{u}) := by
     have hfib : ∀ x : ({x ∈ Y | x ≠ y} : Set X),
@@ -642,7 +483,98 @@ theorem exists_disjoint_plane_in_rank_four (hWM : IsWeaklyModular X) (hNotProj :
         right_inv := fun ⟨Q, s, hs⟩ => by subst hs; rfl }
     rw [Cardinal.mk_congr heq_tot, Cardinal.mk_sigma]
     simp only [hfib, Cardinal.sum_const, Cardinal.lift_id]
-  -- Count ordered distinct pairs in `P` to get `#ℒP * m₂ * (m₂ - 1) = m₃ * (m₃ - 1)`:
+  have hdenom_pos : 0 < (m₃ - 1) * (m₃ - m₂) := by
+    have : 0 < m₃ - 1 := by omega
+    have : 0 < m₃ - m₂ := by omega
+    positivity
+  have h𝒫y_fin : #𝒫y < ℵ₀ := by
+    have hle : #𝒫y ≤ #𝒫y * (((m₃ - 1) * (m₃ - m₂) : ℕ) : Cardinal.{u}) := by
+      calc #𝒫y = #𝒫y * 1 := (mul_one _).symm
+        _ ≤ #𝒫y * (((m₃ - 1) * (m₃ - m₂) : ℕ) : Cardinal.{u}) :=
+            mul_le_mul' le_rfl (by exact_mod_cast hdenom_pos)
+    exact lt_of_le_of_lt (hle.trans_eq (hSY_fib.symm.trans hSY_card))
+      (Cardinal.lt_aleph0.mpr ⟨(m₄ - 1) * (m₄ - m₂), by norm_cast⟩)
+  obtain ⟨k, hk⟩ := Cardinal.lt_aleph0.mp h𝒫y_fin
+  have hnat : k * ((m₃ - 1) * (m₃ - m₂)) = (m₄ - 1) * (m₄ - m₂) := by
+    have h := hSY_fib.symm.trans hSY_card
+    rw [hk] at h
+    exact_mod_cast h
+  have hdiv : (m₄ - 1) * (m₄ - m₂) = (1 + l + l ^ 2) * ((m₃ - 1) * (m₃ - m₂)) := by
+    have hm₂_le_m₄ : m₂ ≤ m₄ := by
+      dsimp only [m₄]
+      have hsub : m₂ - 1 + 1 = m₂ := by omega
+      nlinarith
+    have hl_z : (l : ℤ) = (m₂ : ℤ) + (p : ℤ) - 1 := by
+      dsimp only [l]; zify [show 1 ≤ m₂ + p by omega]
+    have hm₃_z : (m₃ : ℤ) = (m₂ : ℤ) * (1 + (l : ℤ)) - (l : ℤ) := by
+      zify [show 1 ≤ m₂ by omega] at hm₃_eq
+      rw [hm₃_eq, hl_z]; ring
+    have hm₄_z : (m₄ : ℤ) = (m₂ : ℤ) * (1 + (l : ℤ) + (l : ℤ) ^ 2) - (l : ℤ) * (1 + (l : ℤ)) := by
+      dsimp only [m₄]; zify [show 1 ≤ m₂ by omega]; ring
+    zify [show 1 ≤ m₃ by omega, show m₂ ≤ m₃ by omega,
+      show 1 ≤ m₄ by omega, hm₂_le_m₄]
+    rw [hm₃_z, hm₄_z]; ring
+  have hk_eq : k = 1 + l + l ^ 2 := Nat.eq_of_mul_eq_mul_right hdenom_pos (hnat.trans hdiv)
+  rw [hk, hk_eq]
+
+/-- **Lemma 5.6.4**: Let `X` be a weakly modular liner with finite line size `m₂` and plane size
+`m₃`. If `X` is not projective, then for every rank-4 flat `Y ⊆ X`, every plane `P ⊆ Y`, and
+every `y ∈ Y \ P`, there exists a plane `Q ⊆ Y` with `y ∈ Q` and `Disjoint Q P`. -/
+theorem exists_disjoint_plane_in_rank_four (hWM : IsWeaklyModular X) (hNotProj : ¬ IsProjective X)
+    {m₂ m₃ : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃)
+    {Y P : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4)
+    (hP : IsPlane P) (hPY : P ⊆ Y) {y : X} (hyY : y ∈ Y) (hyP : y ∉ P) :
+    ∃ Q : Set X, IsPlane Q ∧ Q ⊆ Y ∧ y ∈ Q ∧ Disjoint Q P := by
+  classical
+  have ⟨hR, hW⟩ : IsRanked X ∧ IsWeaklyRegular X :=
+    ((weaklyModular_char_tfae (X := X)).out 1 3).mp hWM
+  have h3rk : 3 ≤ rank (Set.univ : Set X) :=
+    le_trans (by rw [hY_rk]; norm_num) (rank_mono (Set.subset_univ Y))
+  obtain ⟨hm₂_ge2, _, p, hPar, hm₃_eq⟩ :=
+    exists_parallel_nat_of_balanced2_balanced3 h3rk h2 h3
+  set l : ℕ := m₂ + p - 1
+  by_contra hAllInter
+  push Not at hAllInter
+  let 𝒫y : Set (Set X) := {Q | IsPlane Q ∧ Q ⊆ Y ∧ y ∈ Q}
+  let ℒP : Set (Set X) := {L | IsLine L ∧ L ⊆ P}
+  have hbij : #𝒫y = #ℒP := by
+    refine mk_eq_of_rel_bijection (fun Q L => Q = flatHull (insert y L)) ?_ ?_
+    · intro Q hQ
+      have hne : (Q ∩ P).Nonempty := Set.not_disjoint_iff.mp (hAllInter Q hQ.1 hQ.2.1 hQ.2.2)
+      have hU_le : rank (Q ∪ P) ≤ 4 := hY_rk ▸ rank_mono (Set.union_subset hQ.2.1 hPY)
+      have hU_gt : 3 < rank (Q ∪ P) := by
+        refine lt_of_le_of_ne (hP.2 ▸ rank_mono Set.subset_union_right) (fun heq => ?_)
+        have hEq := hR P (flatHull (Q ∪ P)) hP.1 (isFlat_flatHull _)
+          (Set.subset_union_right.trans (subset_flatHull _))
+          (by rw [hP.2, rank_flatHull, ← heq])
+          (by rw [hP.2]; exact Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩)
+        exact hyP (hEq ▸ subset_flatHull _ (Or.inl hQ.2.2))
+      have hU_eq : rank (Q ∪ P) = 4 := cardinal_eq_succ_of_lt_of_le hU_gt hU_le
+      have hMod := hWM Q P hQ.1.1 hP.1 hne
+      unfold IsModularPair at hMod
+      have hI_le : rank (Q ∩ P) ≤ 3 := hP.2 ▸ rank_mono Set.inter_subset_right
+      obtain ⟨nI, hnI⟩ := Cardinal.lt_aleph0.mp
+        (lt_of_le_of_lt hI_le (Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩))
+      rw [hU_eq, hnI, hQ.1.2, hP.2] at hMod
+      norm_cast at hMod
+      have hI_line : IsLine (Q ∩ P) := (isLine_iff_isFlat_and_rank_eq_two _).mpr
+        ⟨isFlat_inter' hQ.1.1 hP.1, by rw [hnI]; norm_cast; omega⟩
+      have hQ_eq : Q = flatHull (insert y (Q ∩ P)) := by
+        have hP' : IsPlane (flatHull (insert y (Q ∩ P))) :=
+          isPlane_flatHull_insert hI_line (fun hy => hyP hy.2)
+        have hsub : flatHull (insert y (Q ∩ P)) ⊆ Q :=
+          flatHull_minimal hQ.1.1 (Set.insert_subset hQ.2.2 Set.inter_subset_left)
+        exact (hR _ Q hP'.1 hQ.1.1 hsub (hP'.2.trans hQ.1.2.symm)
+          (by rw [hP'.2]; exact Cardinal.lt_aleph0.mpr ⟨3, by norm_cast⟩)).symm
+      refine ⟨Q ∩ P, ⟨⟨hI_line, Set.inter_subset_right⟩, hQ_eq⟩, fun L ⟨hL, hQL⟩ => ?_⟩
+      rw [hQL]
+      exact (flatHull_insert_inter_plane_eq_line hR hP hL.1 hL.2 hyP).symm
+    · intro L hL
+      have hQL : IsPlane (flatHull (insert y L)) :=
+        isPlane_flatHull_insert hL.1 (fun hy => hyP (hL.2 hy))
+      refine ⟨flatHull (insert y L), ⟨⟨hQL, flatHull_minimal hY_flat
+        (Set.insert_subset hyY (hL.2.trans hPY)), subset_flatHull _ (Or.inl rfl)⟩, rfl⟩,
+        fun _ ⟨_, h⟩ => h⟩
   have hℒP_eq : #ℒP * ((m₂ * (m₂ - 1) : ℕ) : Cardinal.{u}) =
       ((m₃ * (m₃ - 1) : ℕ) : Cardinal.{u}) := by
     let D_P : Set (X × X) := {ab | ab.1 ∈ P ∧ ab.2 ∈ P ∧ ab.1 ≠ ab.2}
@@ -696,59 +628,29 @@ theorem exists_disjoint_plane_in_rank_four (hWM : IsWeaklyModular X) (hNotProj :
         right_inv := fun ⟨L, d, hd⟩ => by subst hd; rfl }
     rw [← hDP_card, Cardinal.mk_congr heq_tot, Cardinal.mk_sigma]
     simp only [hfib_g, Cardinal.sum_const, Cardinal.lift_id]
-  -- Combine the two equations to derive `p = 0`, contradicting `¬ IsProjective X`:
-  have h𝒫y_fin : #𝒫y < ℵ₀ := by
-    rw [hbij]
-    have hmul : #ℒP ≤ #ℒP * ((m₂ * (m₂ - 1) : ℕ) : Cardinal.{u}) := by
-      have hpos : 1 ≤ m₂ * (m₂ - 1) := by
-        have : 1 ≤ m₂ - 1 := by omega
-        nlinarith
-      calc #ℒP = #ℒP * 1 := (mul_one _).symm
-        _ ≤ #ℒP * ((m₂ * (m₂ - 1) : ℕ) : Cardinal.{u}) :=
-            mul_le_mul' le_rfl (by exact_mod_cast hpos)
-    exact lt_of_le_of_lt (hmul.trans_eq hℒP_eq)
-      (Cardinal.lt_aleph0.mpr ⟨m₃ * (m₃ - 1), by norm_cast⟩)
-  obtain ⟨k, hk⟩ := Cardinal.lt_aleph0.mp h𝒫y_fin
-  have heq1 : k * ((m₃ - 1) * (m₃ - m₂)) = (m₄ - 1) * (m₄ - m₂) := by
-    have h := hSY_fib.symm.trans hSY_card
-    rw [hk] at h
-    exact_mod_cast h
-  have heq2 : k * (m₂ * (m₂ - 1)) = m₃ * (m₃ - 1) := by
-    rw [← hbij, hk] at hℒP_eq
-    exact_mod_cast hℒP_eq
+  have h𝒫y_card : #𝒫y = ((1 + l + l ^ 2 : ℕ) : Cardinal.{u}) :=
+    mk_planes_in_rank_four_through hR hW h2 h3 hPar hm₃_eq hY_flat hY_rk hyY
+  rw [← hbij, h𝒫y_card] at hℒP_eq
+  have heq_nat : (1 + l + l ^ 2) * (m₂ * (m₂ - 1)) = m₃ * (m₃ - 1) := by exact_mod_cast hℒP_eq
   have hp0 : p = 0 := by
-    have h1 : 1 ≤ m₂ + p := by omega
-    have hm₂_le_m₃ : m₂ ≤ m₃ := Nat.le_of_lt (by exact_mod_cast hm₂_lt_m₃)
-    have hm₂_le_m₄ : m₂ ≤ m₄ := by
-      dsimp only [m₄]
-      have hsub : m₂ - 1 + 1 = m₂ := by omega
-      nlinarith
-    have hcross : (m₄ - 1) * (m₄ - m₂) * (m₂ * (m₂ - 1)) =
-        m₃ * (m₃ - 1) * ((m₃ - 1) * (m₃ - m₂)) := by
-      calc (m₄ - 1) * (m₄ - m₂) * (m₂ * (m₂ - 1))
-          = k * ((m₃ - 1) * (m₃ - m₂)) * (m₂ * (m₂ - 1)) := by rw [heq1]
-        _ = k * (m₂ * (m₂ - 1)) * ((m₃ - 1) * (m₃ - m₂)) := by ring
-        _ = m₃ * (m₃ - 1) * ((m₃ - 1) * (m₃ - m₂)) := by rw [heq2]
-    have hcross_z : ((m₄ - 1 : ℕ) : ℤ) * ((m₄ - m₂ : ℕ) : ℤ) * ((m₂ : ℤ) * ((m₂ - 1 : ℕ) : ℤ)) =
-        (m₃ : ℤ) * ((m₃ - 1 : ℕ) : ℤ) * (((m₃ - 1 : ℕ) : ℤ) * ((m₃ - m₂ : ℕ) : ℤ)) := by
-      exact_mod_cast hcross
-    have hfac : ((m₂ : ℤ) - 1) ^ 3 * (l : ℤ) ^ 2 * ((l : ℤ) + 1) * (p : ℤ) = 0 := by
-      have hm₂_ge1 : 1 ≤ m₂ := by omega
+    have hm₂_ge1 : 1 ≤ m₂ := by omega
+    have hfac : ((m₂ : ℤ) - 1) * (l : ℤ) * (p : ℤ) = 0 := by
       have hm₃_z : (m₃ : ℤ) = 1 + ((m₂ : ℤ) - 1) * ((m₂ : ℤ) + (p : ℤ)) := by
         zify [hm₂_ge1] at hm₃_eq; exact hm₃_eq
-      have hm₄_z : (m₄ : ℤ) = 1 + ((m₂ : ℤ) - 1) * (1 + (l : ℤ) + (l : ℤ) ^ 2) := by
-        dsimp only [m₄]; zify [hm₂_ge1]
       have hl_z : (l : ℤ) = (m₂ : ℤ) + (p : ℤ) - 1 := by
-        dsimp only [l]; zify [h1]
-      zify [hm₂_ge1, hm₂_le_m₃, hm₂_le_m₄,
-        show 1 ≤ m₃ by omega, show 1 ≤ m₄ by omega] at hcross_z
-      rw [hm₃_z, hm₄_z, hl_z] at hcross_z
-      have hdiff := sub_eq_zero.mpr hcross_z
+        dsimp only [l]; zify [show 1 ≤ m₂ + p by omega]
+      have heq_z : (1 + (l : ℤ) + (l : ℤ) ^ 2) * ((m₂ : ℤ) * ((m₂ : ℤ) - 1)) =
+          (m₃ : ℤ) * ((m₃ : ℤ) - 1) := by
+        have h : ((1 + l + l ^ 2 : ℕ) : ℤ) * ((m₂ * (m₂ - 1) : ℕ) : ℤ) =
+            ((m₃ * (m₃ - 1) : ℕ) : ℤ) := by exact_mod_cast heq_nat
+        zify [hm₂_ge1, show 1 ≤ m₃ by omega] at h
+        exact h
+      have hdiff := sub_eq_zero.mpr heq_z
+      rw [hm₃_z, hl_z] at hdiff
       rw [← hdiff, hl_z]
       ring
     have hpos1 : (0 : ℤ) < (m₂ : ℤ) - 1 := by omega
     have hpos2 : (0 : ℤ) < (l : ℤ) := by omega
-    have hpos3 : (0 : ℤ) < (l : ℤ) + 1 := by omega
     have hpz : (p : ℤ) = 0 := (mul_eq_zero.mp hfac).resolve_left (by positivity)
     exact_mod_cast hpz
   subst hp0

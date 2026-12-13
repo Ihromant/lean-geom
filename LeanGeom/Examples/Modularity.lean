@@ -3,12 +3,11 @@ import LeanGeom.Liner.Axioms
 import LeanGeom.Liner.Axioms.Balanced
 import LeanGeom.Liner.Axioms.Parallelity
 import Mathlib.Data.ZMod.Basic
-import LeanGeom.Examples.Playfair
 
 /-!
 # Modularity Examples (Chapter 5)
 
-- **Example 5.4.4** (`Ex544Pt`, `example_5_4_4`):
+- **Example 5.4.5** (`Ex545Pt`, `example_5_4_5`):
   A 10-point ranked proaffine liner (`AG(2, 3)` with an added point joined by 2-point lines)
   that is neither weakly modular nor balanced.
 - **Example 5.6.16** (`Denniston`, `example_5_6_16`):
@@ -942,9 +941,9 @@ theorem example_5_6_16 :
   ⟨denniston_isRegular, denniston_isBalanced, denniston_not_isProaffine,
     denniston_isKBalancedWith_two, denniston_rank, denniston_card⟩
 
-abbrev Ex544Pt := Option (ZMod 3 × ZMod 3)
+abbrev Ex545Pt := Option (ZMod 3 × ZMod 3)
 
-private def ex544L (x y z : Ex544Pt) : Prop :=
+private def Ex545L (x y z : Ex545Pt) : Prop :=
   y = x ∨ y = z ∨ match x, y, z with
     | some p, some q, some r => p ≠ r ∧ p + q + r = 0
     | _, _, _ => False
@@ -969,8 +968,8 @@ private lemma zmod3_third_ne_right {p q r : ZMod 3 × ZMod 3}
   rw [add_comm p q] at h
   exact zmod3_third_ne_left hpq.symm h
 
-instance : Liner Ex544Pt where
-  L := ex544L
+instance : Liner Ex545Pt where
+  L := Ex545L
   identity {x y} h := by
     rcases h with rfl | rfl | h
     · rfl
@@ -1023,24 +1022,24 @@ instance : Liner Ex544Pt where
           (by rwa [add_right_comm] at hsum2)
         exact absurd (congrArg some this) hxy
 
-private lemma ex544_line_none (p : ZMod 3 × ZMod 3) :
-    line (none : Ex544Pt) (some p) = {none, some p} := by
+private lemma Ex545_line_none (p : ZMod 3 × ZMod 3) :
+    line (none : Ex545Pt) (some p) = {none, some p} := by
   ext z
-  change ex544L none z (some p) ↔ _
-  simp [ex544L]
+  change Ex545L none z (some p) ↔ _
+  simp [Ex545L]
 
-private lemma ex544_line_some_none (p : ZMod 3 × ZMod 3) :
-    line (some p : Ex544Pt) none = {some p, none} := by
-  rw [line_comm, ex544_line_none, Set.pair_comm]
+private lemma Ex545_line_some_none (p : ZMod 3 × ZMod 3) :
+    line (some p : Ex545Pt) none = {some p, none} := by
+  rw [line_comm, Ex545_line_none, Set.pair_comm]
 
-private lemma ex544_line_some {p q : ZMod 3 × ZMod 3} (hpq : p ≠ q) :
-    line (some p : Ex544Pt) (some q) = {some p, some q, some (-(p + q))} := by
+private lemma Ex545_line_some {p q : ZMod 3 × ZMod 3} (hpq : p ≠ q) :
+    line (some p : Ex545Pt) (some q) = {some p, some q, some (-(p + q))} := by
   ext z
-  change ex544L (some p) z (some q) ↔ _
+  change Ex545L (some p) z (some q) ↔ _
   cases z with
-  | none => simp [ex544L]
+  | none => simp [Ex545L]
   | some r =>
-    simp only [ex544L, Option.some.injEq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    simp only [Ex545L, Option.some.injEq, Set.mem_insert_iff, Set.mem_singleton_iff]
     constructor
     · rintro (rfl | rfl | ⟨_, hsum⟩)
       · exact Or.inl rfl
@@ -1054,7 +1053,7 @@ private lemma ex544_line_some {p q : ZMod 3 × ZMod 3} (hpq : p ≠ q) :
       · refine Or.inr (Or.inr ⟨hpq, ?_⟩)
         rw [add_right_comm, add_neg_cancel]
 
-private lemma ex544_isProaffine : IsProaffine Ex544Pt := by
+private lemma Ex545_isProaffine : IsProaffine Ex545Pt := by
   apply isProaffine_of_mk_line_le_three
   rintro L ⟨x, y, hxy, rfl⟩
   cases x with
@@ -1062,54 +1061,54 @@ private lemma ex544_isProaffine : IsProaffine Ex544Pt := by
     cases y with
     | none => exact absurd rfl hxy
     | some q =>
-      rw [ex544_line_none]
+      rw [Ex545_line_none]
       exact (mk_pair_le_two _ _).trans (by norm_num)
   | some p =>
     cases y with
     | none =>
-      rw [ex544_line_some_none]
+      rw [Ex545_line_some_none]
       exact (mk_pair_le_two _ _).trans (by norm_num)
     | some q =>
-      rw [ex544_line_some (fun h => hxy (congrArg some h))]
+      rw [Ex545_line_some (fun h => hxy (congrArg some h))]
       exact mk_triple_le_three _ _ _
 
-private lemma ex544_not_balanced : ¬ IsBalanced Ex544Pt := by
+private lemma Ex545_not_balanced : ¬ IsBalanced Ex545Pt := by
   intro hBal
   rcases hBal 2 with ⟨μ, h2⟩
-  have hL1 : IsLine (line (none : Ex544Pt) (some (0, 0))) := ⟨_, _, by decide, rfl⟩
-  have hL2 : IsLine (line (some (0, 0) : Ex544Pt) (some (1, 0))) := ⟨_, _, by decide, rfl⟩
+  have hL1 : IsLine (line (none : Ex545Pt) (some (0, 0))) := ⟨_, _, by decide, rfl⟩
+  have hL2 : IsLine (line (some (0, 0) : Ex545Pt) (some (1, 0))) := ⟨_, _, by decide, rfl⟩
   have hμ1 : μ = 2 := by
     have := h2.mk_line hL1
-    rw [ex544_line_none, mk_pair_eq_two (by decide)] at this
+    rw [Ex545_line_none, mk_pair_eq_two (by decide)] at this
     exact this.symm
   have hμ2 : μ = 3 := by
     have := h2.mk_line hL2
-    rw [ex544_line_some (by decide),
+    rw [Ex545_line_some (by decide),
       mk_triple_eq_three (by decide) (by decide) (by decide)] at this
     exact this.symm
   have : (2 : Cardinal.{0}) = 3 := hμ1.symm.trans hμ2
   norm_num at this
 
-private def ex544H : Set Ex544Pt := Set.range some
+private def Ex545H : Set Ex545Pt := Set.range some
 
-private lemma ex544_isFlat_H : IsFlat ex544H := by
+private lemma Ex545_isFlat_H : IsFlat Ex545H := by
   rintro _ ⟨p, rfl⟩ _ ⟨q, rfl⟩ z hz
   by_cases hpq : p = q
   · subst hpq; rw [line_self] at hz; subst hz; exact ⟨p, rfl⟩
-  · rw [ex544_line_some hpq] at hz
+  · rw [Ex545_line_some hpq] at hz
     rcases hz with rfl | rfl | rfl <;> exact ⟨_, rfl⟩
 
-private lemma ex544_isFlat_insert_none {F : Set Ex544Pt} (hF : IsFlat F) (hFH : F ⊆ ex544H) :
+private lemma Ex545_isFlat_insert_none {F : Set Ex545Pt} (hF : IsFlat F) (hFH : F ⊆ Ex545H) :
     IsFlat (insert none F) := by
   apply isFlat_insert_of_line_eq_pair hF
   intro a ha
   rcases hFH ha with ⟨p, rfl⟩
-  exact ex544_line_some_none p
+  exact Ex545_line_some_none p
 
-private lemma ex544_flat_subset_H_eq_H {F : Set Ex544Pt} (hF : IsFlat F) (hFH : F ⊆ ex544H)
+private lemma Ex545_flat_subset_H_eq_H {F : Set Ex545Pt} (hF : IsFlat F) (hFH : F ⊆ Ex545H)
     {p q r : ZMod 3 × ZMod 3} (hp : some p ∈ F) (hq : some q ∈ F) (hr : some r ∈ F)
-    (hpq : p ≠ q) (hr_not : some r ∉ line (some p : Ex544Pt) (some q)) :
-    F = ex544H := by
+    (hpq : p ≠ q) (hr_not : some r ∉ line (some p : Ex545Pt) (some q)) :
+    F = Ex545H := by
   apply Set.Subset.antisymm hFH
   rintro _ ⟨w, rfl⟩
   -- Every point w ∈ ZMod 3 × ZMod 3 lies in the affine span of non-collinear p, q, r.
@@ -1118,7 +1117,7 @@ private lemma ex544_flat_subset_H_eq_H {F : Set Ex544Pt} (hF : IsFlat F) (hFH : 
   -- Each of the 9 combinations (a, b) ∈ ZMod 3 × ZMod 3 is reached by at most two `line` steps:
   have hmem_third : ∀ {u v : ZMod 3 × ZMod 3}, u ≠ v → some u ∈ F → some v ∈ F →
       some (-(u + v)) ∈ F := fun huv hu hv =>
-    hF _ hu _ hv (by rw [ex544_line_some huv]; simp)
+    hF _ hu _ hv (by rw [Ex545_line_some huv]; simp)
   have hlin : ∀ a b : ZMod 3, some (p + a • (q - p) + b • (r - p)) ∈ F := by
     have hq' : some (-(p + q)) ∈ F := hmem_third hpq hp hq
     have hpr : p ≠ r := fun h => hr_not (by subst h; exact pair_subset_line _ _ (Or.inl rfl))
@@ -1127,7 +1126,7 @@ private lemma ex544_flat_subset_H_eq_H {F : Set Ex544Pt} (hF : IsFlat F) (hFH : 
     have hqr' : some (-(q + r)) ∈ F := hmem_third hqr hq hr
     -- Remaining two points: -(r + -(p+q)) and -(q + -(p+r))
     have h1 : some (-(r + -(p + q))) ∈ F :=
-      hmem_third (fun h => hr_not (by rw [ex544_line_some hpq]; simp [h])) hr hq'
+      hmem_third (fun h => hr_not (by rw [Ex545_line_some hpq]; simp [h])) hr hq'
     have h2 : some (-(q + -(p + r))) ∈ F :=
       hmem_third (fun h => hr_not (by
         have : r = -(p + q) := by
@@ -1136,7 +1135,7 @@ private lemma ex544_flat_subset_H_eq_H {F : Set Ex544Pt} (hF : IsFlat F) (hFH : 
             have := eq_neg_iff_add_eq_zero.mp h
             rwa [add_comm q] at this
           exact eq_neg_of_add_eq_zero_right (by rwa [add_right_comm] at hpqr)
-        rw [ex544_line_some hpq]; simp [this])) hq hr'
+        rw [Ex545_line_some hpq]; simp [this])) hq hr'
     have h3 : some (-( -(p + q) + -(p + r) )) ∈ F :=
       hmem_third (fun h => by
         have : q = r := add_left_cancel (neg_inj.mp h)
@@ -1212,7 +1211,7 @@ private lemma ex544_flat_subset_H_eq_H {F : Set Ex544Pt} (hF : IsFlat F) (hFH : 
             simpa [c, ← mul_assoc, hsq _ hb', mul_neg, neg_mul] using this
           exact eq_add_of_sub_eq' h3
       apply hr_not
-      rw [ex544_line_some hpq]
+      rw [Ex545_line_some hpq]
       have h3 : ∀ (x y : ZMod 3), x + 2 * (y - x) = -(x + y) := by decide
       rcases (show ∀ u : ZMod 3, u = 0 ∨ u = 1 ∨ u = 2 by decide) c with hc | hc | hc
       · left
@@ -1224,13 +1223,13 @@ private lemma ex544_flat_subset_H_eq_H {F : Set Ex544Pt} (hF : IsFlat F) (hFH : 
   rcases hsurj w with ⟨⟨a, b⟩, rfl⟩
   exact hlin a b
 
-private lemma ex544_hasExchange_sub_H {A : Set Ex544Pt} (hA : IsFlat A) (hAH : A ⊆ ex544H)
+private lemma Ex545_hasExchange_sub_H {A : Set Ex545Pt} (hA : IsFlat A) (hAH : A ⊆ Ex545H)
     {p q : ZMod 3 × ZMod 3} (hpA : some p ∉ A)
     (hq : some q ∈ flatHull (insert (some p) A)) (hqA : some q ∉ A) :
     some p ∈ flatHull (insert (some q) A) := by
   by_cases hA0 : A = ∅
   · subst hA0
-    have hsub : flatHull (insert (some p) (∅ : Set Ex544Pt)) ⊆ {some p} :=
+    have hsub : flatHull (insert (some p) (∅ : Set Ex545Pt)) ⊆ {some p} :=
       flatHull_minimal (isFlat_singleton _) (by simp)
     rw [Set.mem_singleton_iff.mp (hsub hq)]
     exact subset_flatHull _ (Set.mem_insert _ _)
@@ -1249,9 +1248,9 @@ private lemma ex544_hasExchange_sub_H {A : Set Ex544Pt} (hA : IsFlat A) (hAH : A
       rcases hne with ⟨v, hv, hva⟩
       rcases hAH hv with ⟨b, rfl⟩
       have hab : a ≠ b := fun h => hva (congrArg some h.symm)
-      have hH : flatHull (insert (some q) A) = ex544H :=
-        ex544_flat_subset_H_eq_H (isFlat_flatHull _)
-          (flatHull_minimal ex544_isFlat_H (Set.insert_subset ⟨q, rfl⟩ hAH))
+      have hH : flatHull (insert (some q) A) = Ex545H :=
+        Ex545_flat_subset_H_eq_H (isFlat_flatHull _)
+          (flatHull_minimal Ex545_isFlat_H (Set.insert_subset ⟨q, rfl⟩ hAH))
           (subset_flatHull _ (Set.mem_insert_of_mem _ hu))
           (subset_flatHull _ (Set.mem_insert_of_mem _ hv))
           (subset_flatHull _ (Set.mem_insert _ _))
@@ -1259,23 +1258,23 @@ private lemma ex544_hasExchange_sub_H {A : Set Ex544Pt} (hA : IsFlat A) (hAH : A
       rw [hH]
       exact ⟨p, rfl⟩
 
-private lemma ex544_hasExchange : HasExchange Ex544Pt := by
+private lemma Ex545_hasExchange : HasExchange Ex545Pt := by
   intro A hA x hxA y hy hyA
-  by_cases hnone : (none : Ex544Pt) ∈ A
+  by_cases hnone : (none : Ex545Pt) ∈ A
   · cases x with
     | none => exact absurd hnone hxA
     | some p =>
       cases y with
       | none => exact absurd hnone hyA
       | some q =>
-        set A' : Set Ex544Pt := A ∩ ex544H
+        set A' : Set Ex545Pt := A ∩ Ex545H
         have hA' : IsFlat A' := fun u hu v hv z hz =>
-          ⟨hA _ hu.1 _ hv.1 hz, ex544_isFlat_H _ hu.2 _ hv.2 hz⟩
-        have hA'H : A' ⊆ ex544H := Set.inter_subset_right
+          ⟨hA _ hu.1 _ hv.1 hz, Ex545_isFlat_H _ hu.2 _ hv.2 hz⟩
+        have hA'H : A' ⊆ Ex545H := Set.inter_subset_right
         have hsub : flatHull (insert (some p) A) ⊆ insert none (flatHull (insert (some p) A')) := by
           apply flatHull_minimal
-          · exact ex544_isFlat_insert_none (isFlat_flatHull _)
-              (flatHull_minimal ex544_isFlat_H (Set.insert_subset ⟨p, rfl⟩ hA'H))
+          · exact Ex545_isFlat_insert_none (isFlat_flatHull _)
+              (flatHull_minimal Ex545_isFlat_H (Set.insert_subset ⟨p, rfl⟩ hA'H))
           · rintro z (rfl | hzA)
             · exact Or.inr (subset_flatHull _ (Set.mem_insert _ _))
             · cases z with
@@ -1285,29 +1284,29 @@ private lemma ex544_hasExchange : HasExchange Ex544Pt := by
           rcases hsub hy with h | h
           · cases h
           · exact h
-        have hp' := ex544_hasExchange_sub_H hA' hA'H (fun h => hxA h.1) hq' (fun h => hyA h.1)
+        have hp' := Ex545_hasExchange_sub_H hA' hA'H (fun h => hxA h.1) hq' (fun h => hyA h.1)
         exact flatHull_mono (Set.insert_subset_insert Set.inter_subset_left) hp'
-  · have hAH : A ⊆ ex544H := by
+  · have hAH : A ⊆ Ex545H := by
       intro z hz
       cases z with
       | none => exact absurd hz hnone
       | some r => exact ⟨r, rfl⟩
     cases x with
     | none =>
-      rw [flatHull_eq_self (ex544_isFlat_insert_none hA hAH)] at hy
+      rw [flatHull_eq_self (Ex545_isFlat_insert_none hA hAH)] at hy
       rcases hy with rfl | hy'
       · exact subset_flatHull _ (Set.mem_insert _ _)
       · exact absurd hy' hyA
     | some p =>
-      have hsubH : flatHull (insert (some p) A) ⊆ ex544H :=
-        flatHull_minimal ex544_isFlat_H (Set.insert_subset ⟨p, rfl⟩ hAH)
+      have hsubH : flatHull (insert (some p) A) ⊆ Ex545H :=
+        flatHull_minimal Ex545_isFlat_H (Set.insert_subset ⟨p, rfl⟩ hAH)
       rcases hsubH hy with ⟨q, rfl⟩
-      exact ex544_hasExchange_sub_H hA hAH hxA hy hyA
+      exact Ex545_hasExchange_sub_H hA hAH hxA hy hyA
 
-private lemma ex544_isRanked : IsRanked Ex544Pt :=
-  isRanked_iff_hasExchange.mpr ex544_hasExchange
+private lemma Ex545_isRanked : IsRanked Ex545Pt :=
+  isRanked_iff_hasExchange.mpr Ex545_hasExchange
 
-private lemma ex544_not_weaklyModular : ¬ IsWeaklyModular Ex544Pt := by
+private lemma Ex545_not_weaklyModular : ¬ IsWeaklyModular Ex545Pt := by
   intro hWM
   let p₀ : ZMod 3 × ZMod 3 := (0, 0)
   let p₁ : ZMod 3 × ZMod 3 := (1, 0)
@@ -1315,18 +1314,18 @@ private lemma ex544_not_weaklyModular : ¬ IsWeaklyModular Ex544Pt := by
   let q₁ : ZMod 3 × ZMod 3 := (1, 1)
   have hp01 : p₀ ≠ p₁ := by decide
   have hq01 : q₀ ≠ q₁ := by decide
-  let L₁ : Set Ex544Pt := line (some p₀) (some p₁)
-  let L₂ : Set Ex544Pt := line (some q₀) (some q₁)
-  let A : Set Ex544Pt := insert none L₁
-  let B : Set Ex544Pt := insert none L₂
-  have hL₁_eq : L₁ = {some p₀, some p₁, some (-(p₀ + p₁))} := ex544_line_some hp01
-  have hL₂_eq : L₂ = {some q₀, some q₁, some (-(q₀ + q₁))} := ex544_line_some hq01
-  have hL₁H : L₁ ⊆ ex544H := by
+  let L₁ : Set Ex545Pt := line (some p₀) (some p₁)
+  let L₂ : Set Ex545Pt := line (some q₀) (some q₁)
+  let A : Set Ex545Pt := insert none L₁
+  let B : Set Ex545Pt := insert none L₂
+  have hL₁_eq : L₁ = {some p₀, some p₁, some (-(p₀ + p₁))} := Ex545_line_some hp01
+  have hL₂_eq : L₂ = {some q₀, some q₁, some (-(q₀ + q₁))} := Ex545_line_some hq01
+  have hL₁H : L₁ ⊆ Ex545H := by
     rw [hL₁_eq]; rintro x (rfl | rfl | rfl) <;> exact ⟨_, rfl⟩
-  have hL₂H : L₂ ⊆ ex544H := by
+  have hL₂H : L₂ ⊆ Ex545H := by
     rw [hL₂_eq]; rintro x (rfl | rfl | rfl) <;> exact ⟨_, rfl⟩
-  have hA : IsFlat A := ex544_isFlat_insert_none (isFlat_line _ _) hL₁H
-  have hB : IsFlat B := ex544_isFlat_insert_none (isFlat_line _ _) hL₂H
+  have hA : IsFlat A := Ex545_isFlat_insert_none (isFlat_line _ _) hL₁H
+  have hB : IsFlat B := Ex545_isFlat_insert_none (isFlat_line _ _) hL₂H
   have hAB_ne : (A ∩ B).Nonempty := ⟨none, Or.inl rfl, Or.inl rfl⟩
   have hmod : rank (A ∪ B) + rank (A ∩ B) = rank A + rank B := hWM A B hA hB hAB_ne
   -- 1. A ∩ B = {none}, so rank (A ∩ B) ≤ 1
@@ -1346,16 +1345,16 @@ private lemma ex544_not_weaklyModular : ¬ IsWeaklyModular Ex544Pt := by
     rw [hAB_eq, rank_singleton]
   -- 2. flatHull {none, p₀, p₁, q₀} = univ, so rank (A ∪ B) ≤ 4
   have hrank_union : rank (A ∪ B) ≤ 4 := by
-    let S : Set Ex544Pt := {none, some p₀, some p₁, some q₀}
-    have hH_sub : ex544H ⊆ flatHull S := by
-      have hF : flatHull (flatHull S ∩ ex544H) = ex544H :=
-        ex544_flat_subset_H_eq_H (isFlat_flatHull _)
-          (flatHull_minimal ex544_isFlat_H Set.inter_subset_right)
+    let S : Set Ex545Pt := {none, some p₀, some p₁, some q₀}
+    have hH_sub : Ex545H ⊆ flatHull S := by
+      have hF : flatHull (flatHull S ∩ Ex545H) = Ex545H :=
+        Ex545_flat_subset_H_eq_H (isFlat_flatHull _)
+          (flatHull_minimal Ex545_isFlat_H Set.inter_subset_right)
           (subset_flatHull _ ⟨subset_flatHull _ (by simp [S]), ⟨p₀, rfl⟩⟩)
           (subset_flatHull _ ⟨subset_flatHull _ (by simp [S]), ⟨p₁, rfl⟩⟩)
           (subset_flatHull _ ⟨subset_flatHull _ (by simp [S]), ⟨q₀, rfl⟩⟩)
           hp01 (by
-            rw [ex544_line_some hp01]
+            rw [Ex545_line_some hp01]
             rintro (h | h | h) <;> exact absurd (Option.some.inj h) (by decide))
       rw [← hF]
       exact flatHull_minimal (isFlat_flatHull _) Set.inter_subset_left
@@ -1368,20 +1367,20 @@ private lemma ex544_not_weaklyModular : ¬ IsWeaklyModular Ex544Pt := by
       _ = rank S := rank_flatHull S
       _ ≤ #S := rank_le_mk S
       _ ≤ 4 := by
-        calc #({none, some p₀, some p₁, some q₀} : Set Ex544Pt)
-            ≤ #({some p₀, some p₁, some q₀} : Set Ex544Pt) + 1 := Cardinal.mk_insert_le
+        calc #({none, some p₀, some p₁, some q₀} : Set Ex545Pt)
+            ≤ #({some p₀, some p₁, some q₀} : Set Ex545Pt) + 1 := Cardinal.mk_insert_le
           _ ≤ 3 + 1 := by gcongr; exact mk_triple_le_three _ _ _
           _ = 4 := by norm_num
   -- 3. `A` and `B` are planes, so `rank A = 3` and `rank B = 3`
   have hrank_A : rank A = 3 := by
     have hL₁ : IsLine L₁ := ⟨some p₀, some p₁, fun h => hp01 (Option.some.inj h), rfl⟩
-    have hnone : (none : Ex544Pt) ∉ L₁ := fun h => by rcases hL₁H h with ⟨_, h'⟩; cases h'
+    have hnone : (none : Ex545Pt) ∉ L₁ := fun h => by rcases hL₁H h with ⟨_, h'⟩; cases h'
     have hPA := isPlane_flatHull_insert hL₁ hnone
     rw [flatHull_eq_self hA] at hPA
     exact hPA.2
   have hrank_B : rank B = 3 := by
     have hL₂ : IsLine L₂ := ⟨some q₀, some q₁, fun h => hq01 (Option.some.inj h), rfl⟩
-    have hnone : (none : Ex544Pt) ∉ L₂ := fun h => by rcases hL₂H h with ⟨_, h'⟩; cases h'
+    have hnone : (none : Ex545Pt) ∉ L₂ := fun h => by rcases hL₂H h with ⟨_, h'⟩; cases h'
     have hPB := isPlane_flatHull_insert hL₂ hnone
     rw [flatHull_eq_self hB] at hPB
     exact hPB.2
@@ -1391,10 +1390,10 @@ private lemma ex544_not_weaklyModular : ¬ IsWeaklyModular Ex544Pt := by
   rw [hmod, hrank_A, hrank_B] at hle
   norm_num at hle
 
-/-- **Example 5.4.4**: A 10-point ranked proaffine liner (`AG(2, 3)` with an added point joined
+/-- **Example 5.4.5**: A 10-point ranked proaffine liner (`AG(2, 3)` with an added point joined
 by 2-point lines) that is neither weakly modular nor balanced. -/
-theorem example_5_4_4 :
-    IsProaffine Ex544Pt ∧ IsRanked Ex544Pt ∧
-      ¬ IsWeaklyModular Ex544Pt ∧ ¬ IsBalanced Ex544Pt :=
-  ⟨ex544_isProaffine, ex544_isRanked, ex544_not_weaklyModular, ex544_not_balanced⟩
+theorem example_5_4_5 :
+    IsProaffine Ex545Pt ∧ IsRanked Ex545Pt ∧
+      ¬ IsWeaklyModular Ex545Pt ∧ ¬ IsBalanced Ex545Pt :=
+  ⟨Ex545_isProaffine, Ex545_isRanked, Ex545_not_weaklyModular, Ex545_not_balanced⟩
 end Liner

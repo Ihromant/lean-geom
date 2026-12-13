@@ -11,13 +11,11 @@ This file formalizes the main regularity characterizations of §5.6:
 - **Corollary 5.6.9** (`isRegular_and_parallel_zero_or_one_of_isWeaklyRegular`):
   A balanced weakly regular liner of rank `≥ 5` with finite plane size is regular and
   `0`- or `1`-parallel.
-- **Problem 5.6.11** (`Problem_5_6_11`).
 - **Theorem 5.6.12** (`balanced_regular_tfae_rank_ge_four`, `balanced_regular_tfae_rank_ge_five`):
   Characterizations of regularity for finite-plane balanced liners of rank `≥ 4` and `≥ 5`.
 - **Corollary 5.6.13** (`finite_rank_ge_five_playfair_tfae`):
   Equivalence of regular Playfair, balanced weakly regular non-strongly-regular, and
   balanced weakly modular non-modular for finite liners of rank `≥ 5`.
-- **Problem 5.6.14** (`Problem_5_6_14`).
 -/
 
 universe u
@@ -83,11 +81,6 @@ theorem isRegular_and_parallel_zero_or_one_of_isWeaklyRegular
       (isStronglyRegular_of_isProjective (isKParallel_zero_iff_isProjective.mp h0))
   · have hPlay : IsPlayfair X := isPlayfair_iff_isKParallel_one.mpr h1
     exact ((playfair_regular_tfae hPlay).out 2 1 rfl rfl).mp hW
-
-/-- **Problem 5.6.11**: Is every finite balanced weakly regular liner of rank `≥ 4` proaffine? -/
-def Problem_5_6_11 : Prop :=
-  ∀ (X : Type u) [Liner X], Finite X → IsBalanced X → IsWeaklyRegular X →
-    4 ≤ rank (Set.univ : Set X) → IsProaffine X
 
 /-- Regularity upper bound on any plane's cardinality when lines have finite size `m₂`. -/
 lemma mk_plane_le_of_isRegular (hReg : IsRegular X)
@@ -389,10 +382,5 @@ theorem finite_rank_ge_five_playfair_tfae [Finite X]
       · exact isPlayfair_iff_isKParallel_one.mpr h1
     exact ⟨((playfair_regular_tfae hPlay).out 4 1 rfl rfl).mp hBal, hPlay⟩
   tfae_finish
-
-/-- **Problem 5.6.14**: Is every finite balanced affine liner of rank 4 regular? -/
-def Problem_5_6_14 : Prop :=
-  ∀ (X : Type u) [Liner X], Finite X → IsBalanced X → IsAffine X →
-    rank (Set.univ : Set X) = 4 → IsRegular X
 
 end Liner

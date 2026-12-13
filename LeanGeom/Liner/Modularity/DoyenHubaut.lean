@@ -19,43 +19,6 @@ open Cardinal
 
 variable {X : Type u} [Liner X]
 
-/-- Extract the finite parallelism parameter `p : ℕ` and the identity `m₃ = 1 + (m₂ - 1) * (m₂ + p)`
-from 2- and 3-balance with finite cardinalities when `rank X ≥ 3`. -/
-private lemma exists_parallel_nat_of_balanced2_balanced3 (h3rk : 3 ≤ rank (Set.univ : Set X))
-    {m₂ m₃ : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃) :
-    2 ≤ m₂ ∧ m₂ < m₃ ∧ ∃ p : ℕ, IsKParallel X p ∧ m₃ = 1 + (m₂ - 1) * (m₂ + p) := by
-  obtain ⟨P, hP⟩ := exists_plane_of_three_le_rank_univ h3rk
-  obtain ⟨L, hL, hLP, x, hxP, hxL⟩ := exists_line_and_point_not_mem_of_isPlane hP
-  have hm₂_ge2 : 2 ≤ m₂ := by
-    exact_mod_cast two_le_of_isKBalancedWith_two_of_isLine h2 hL
-  have hm₂_lt_m₃ : m₂ < m₃ := by
-    have hle : (m₂ : Cardinal.{u}) + 1 ≤ (m₃ : Cardinal.{u}) := by
-      rw [← h2.mk_line hL, ← Cardinal.mk_insert hxL, ← h3 P hP.1 hP.2]
-      exact Cardinal.mk_le_mk_of_subset (Set.insert_subset hxP hLP)
-    have hnat : m₂ + 1 ≤ m₃ := by exact_mod_cast hle
-    omega
-  obtain ⟨_, hpar_imp, _⟩ := balanced2_balanced3_structure h3rk h2 h3
-  obtain ⟨p_card, ⟨hPar, hm₃_card⟩, _⟩ := hpar_imp (by exact_mod_cast hm₂_lt_m₃)
-  have hp_fin : p_card < ℵ₀ := by
-    by_contra hInf
-    rw [not_lt] at hInf
-    have hm₃_inf : ℵ₀ ≤ ((m₃ : ℕ) : Cardinal.{u}) := by
-      rw [hm₃_card, cardSubOne_nat]
-      have hle : p_card ≤ (p_card + ((m₂ : ℕ) : Cardinal.{u})) * ((m₂ - 1 : ℕ) : Cardinal.{u}) := by
-        calc p_card = p_card * 1 := (mul_one _).symm
-          _ ≤ (p_card + ((m₂ : ℕ) : Cardinal.{u})) * ((m₂ - 1 : ℕ) : Cardinal.{u}) := by
-              refine mul_le_mul' le_self_add ?_
-              have : 1 ≤ m₂ - 1 := by omega
-              exact_mod_cast this
-      exact hInf.trans (hle.trans le_add_self)
-    exact not_lt_of_ge hm₃_inf (Cardinal.lt_aleph0.mpr ⟨m₃, by norm_cast⟩)
-  obtain ⟨p, rfl⟩ := Cardinal.lt_aleph0.mp hp_fin
-  have hm₃_eq : m₃ = 1 + (m₂ - 1) * (m₂ + p) := by
-    rw [cardSubOne_nat] at hm₃_card
-    have h : m₃ = 1 + (p + m₂) * (m₂ - 1) := by exact_mod_cast hm₃_card
-    rw [h]; ring
-  exact ⟨hm₂_ge2, hm₂_lt_m₃, p, hPar, hm₃_eq⟩
-
 private lemma isKParallel_unique_of_three_le_rank (h3rk : 3 ≤ rank (Set.univ : Set X))
     {κ₁ κ₂ : Cardinal.{u}} (h₁ : IsKParallel X κ₁) (h₂ : IsKParallel X κ₂) : κ₁ = κ₂ := by
   obtain ⟨P, hP⟩ := exists_plane_of_three_le_rank_univ h3rk
@@ -97,7 +60,7 @@ theorem doyen_hubaut_rank_ge_five (hWM : IsWeaklyModular X)
   set l : ℕ := m₂ + p - 1
   set m₄ : ℕ := 1 + (m₂ - 1) * (1 + l + l ^ 2)
   have h4 : IsKBalancedWith X 4 m₄ := fun Y hY_flat hY_rk =>
-    mk_rank_four_eq_of_isWeaklyRegular hR hW h2 h3 hm₃_eq hY_flat hY_rk
+    mk_rank_four_eq_of_isWeaklyRegular hR hW h2 hPar hY_flat hY_rk
   obtain ⟨κ₁, _, hκ₁⟩ := mk_plane_eq_mul_of_not_isProjective hWM hrk4 hNotProj h2 h3
   obtain ⟨κ₂, _, hκ₂⟩ := mk_rank_four_eq_mul_of_not_isProjective hWM hrk5 hNotProj h2 h3 h4
   have hdvd₂₃ : m₂ ∣ m₃ := dvd_of_cardinal_eq_mul_nat (by omega) hκ₁
@@ -174,7 +137,7 @@ theorem doyen_hubaut_rank_four (hWM : IsWeaklyModular X)
   set l : ℕ := m₂ + p - 1
   set m₄ : ℕ := 1 + (m₂ - 1) * (1 + l + l ^ 2)
   have huniv_card : #(Set.univ : Set X) = (m₄ : Cardinal.{u}) :=
-    mk_rank_four_eq_of_isWeaklyRegular hR hW h2 h3 hm₃_eq isFlat_univ hrk4
+    mk_rank_four_eq_of_isWeaklyRegular hR hW h2 hPar isFlat_univ hrk4
   obtain ⟨κ₁, _, hκ₁⟩ := mk_plane_eq_mul_of_not_isProjective hWM (by rw [hrk4]) hNotProj h2 h3
   have hdvd₂₃ : m₂ ∣ m₃ := dvd_of_cardinal_eq_mul_nat (by omega) hκ₁
   have hl_z : (l : ℤ) = (m₂ : ℤ) + (p : ℤ) - 1 := by
@@ -202,123 +165,11 @@ theorem doyen_hubaut_rank_four (hWM : IsWeaklyModular X)
       #({P : Set X | IsPlane P ∧ y ∈ P} : Set (Set X)) =
         ((1 + l + l ^ 2 : ℕ) : Cardinal.{u}) := by
     intro y
-    let 𝒫y : Set (Set X) := {P | IsPlane P ∧ y ∈ P}
-    let S_y : Set (X × X) := {xz | xz.1 ≠ y ∧ xz.2 ∉ line y xz.1}
-    have hSy_card : #S_y = (((m₄ - 1) * (m₄ - m₂) : ℕ) : Cardinal.{u}) := by
-      have hfib : ∀ x : ({x : X | x ≠ y} : Set X),
-          #({z : X | z ∉ line y x.1} : Set X) = ((m₄ - m₂ : ℕ) : Cardinal.{u}) := by
-        intro x
-        have hdisj : Disjoint {z : X | z ∉ line y x.1} (line y x.1) := by
-          rw [Set.disjoint_left]; intro z hz hzl; exact hz hzl
-        have hunion : {z : X | z ∉ line y x.1} ∪ line y x.1 = Set.univ :=
-          Set.compl_union_self (line y x.1)
-        have hsum := Cardinal.mk_union_of_disjoint hdisj
-        rw [hunion, huniv_card, h2.mk_line_pair x.2.symm] at hsum
-        have hfin : #({z : X | z ∉ line y x.1} : Set X) < ℵ₀ :=
-          lt_of_le_of_lt (Cardinal.mk_le_mk_of_subset (Set.subset_univ _))
-            (by rw [huniv_card]; exact Cardinal.lt_aleph0.mpr ⟨m₄, by norm_cast⟩)
-        obtain ⟨k, hk⟩ := Cardinal.lt_aleph0.mp hfin
-        rw [hk] at hsum ⊢
-        norm_cast at hsum ⊢
-        omega
-      have heq : S_y ≃ Σ x : ({x : X | x ≠ y} : Set X), {z : X | z ∉ line y x.1} :=
-        { toFun := fun ⟨⟨x, z⟩, hxy, hzl⟩ => ⟨⟨x, hxy⟩, ⟨z, hzl⟩⟩
-          invFun := fun ⟨⟨x, hxy⟩, ⟨z, hzl⟩⟩ => ⟨⟨x, z⟩, hxy, hzl⟩
-          left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
-          right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ => rfl }
-      rw [Cardinal.mk_congr heq, Cardinal.mk_sigma]
-      simp only [hfib, Cardinal.sum_const, Cardinal.lift_id]
-      have hbase : #({x : X | x ≠ y} : Set X) = ((m₄ - 1 : ℕ) : Cardinal.{u}) := by
-        have h := mk_sdiff_singleton_eq_sub_one (Set.mem_univ y)
-        rw [huniv_card, cardSubOne_nat] at h
-        have hset : ({x : X | x ≠ y} : Set X) = Set.univ \ {y} := by ext x; simp
-        rw [hset, h]
-      rw [hbase]; norm_cast
-    have hSy_fib : #S_y = #𝒫y * (((m₃ - 1) * (m₃ - m₂) : ℕ) : Cardinal.{u}) := by
-      let f : S_y → 𝒫y := fun ⟨⟨x, z⟩, hxy, hzl⟩ =>
-        ⟨flatHull (insert z (line y x)),
-          isPlane_flatHull_insert ⟨y, x, hxy.symm, rfl⟩ hzl,
-          subset_flatHull _ (Or.inr (pair_subset_line y x (Or.inl rfl)))⟩
-      have hfib : ∀ Q : 𝒫y, #(f ⁻¹' {Q}) = (((m₃ - 1) * (m₃ - m₂) : ℕ) : Cardinal.{u}) := by
-        intro Q
-        let S_Q : Set (X × X) := {xz | xz.1 ∈ Q.1 ∧ xz.1 ≠ y ∧ xz.2 ∈ Q.1 ∧ xz.2 ∉ line y xz.1}
-        have hQ_eq : (f ⁻¹' {Q} : Set S_y) ≃ S_Q :=
-          { toFun := fun ⟨⟨⟨x, z⟩, hxy, hzl⟩, hQeq⟩ => by
-              have hEq : flatHull (insert z (line y x)) = Q.1 := congrArg Subtype.val hQeq
-              exact ⟨⟨x, z⟩, hEq ▸ subset_flatHull _ (Or.inr (pair_subset_line y x (Or.inr rfl))),
-                hxy, hEq ▸ subset_flatHull _ (Or.inl rfl), hzl⟩
-            invFun := fun ⟨⟨x, z⟩, hxQ, hxy, hzQ, hzl⟩ =>
-              ⟨⟨⟨x, z⟩, hxy, hzl⟩, Subtype.ext
-                (plane_eq_flatHull_insert_of_isKRanked_three (hR.isKRanked 3) Q.2.1
-                  ⟨y, x, hxy.symm, rfl⟩ (Q.2.1.1 y Q.2.2 x hxQ) hzQ hzl).symm⟩
-            left_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ => rfl
-            right_inv := fun ⟨⟨_, _⟩, _⟩ => rfl }
-        rw [Cardinal.mk_congr hQ_eq]
-        have hfibQ : ∀ x : ({x ∈ Q.1 | x ≠ y} : Set X),
-            #({z : X | z ∈ Q.1 ∧ z ∉ line y x.1} : Set X) = ((m₃ - m₂ : ℕ) : Cardinal.{u}) := by
-          intro x
-          have hsub : line y x.1 ⊆ Q.1 := Q.2.1.1 y Q.2.2 x.1 x.2.1
-          have hdisj : Disjoint {z : X | z ∈ Q.1 ∧ z ∉ line y x.1} (line y x.1) := by
-            rw [Set.disjoint_left]; intro z hz hzl; exact hz.2 hzl
-          have hunion : {z : X | z ∈ Q.1 ∧ z ∉ line y x.1} ∪ line y x.1 = Q.1 := by
-            ext z; simp only [Set.mem_union, Set.mem_ofPred_eq]
-            by_cases h : z ∈ line y x.1
-            · exact ⟨fun _ => hsub h, fun _ => Or.inr h⟩
-            · exact ⟨fun hz => hz.elim And.left (fun h' => (h h').elim), fun hz => Or.inl ⟨hz, h⟩⟩
-          have hsum := Cardinal.mk_union_of_disjoint hdisj
-          rw [hunion, h3 Q.1 Q.2.1.1 Q.2.1.2, h2.mk_line_pair x.2.2.symm] at hsum
-          have hfin : #({z : X | z ∈ Q.1 ∧ z ∉ line y x.1} : Set X) < ℵ₀ :=
-            lt_of_le_of_lt (Cardinal.mk_le_mk_of_subset (fun z hz => hz.1))
-              (by rw [h3 Q.1 Q.2.1.1 Q.2.1.2]; exact Cardinal.lt_aleph0.mpr ⟨m₃, by norm_cast⟩)
-          obtain ⟨k, hk⟩ := Cardinal.lt_aleph0.mp hfin
-          rw [hk] at hsum ⊢
-          norm_cast at hsum ⊢
-          omega
-        have heqQ : S_Q ≃ Σ x : ({x ∈ Q.1 | x ≠ y} : Set X), {z : X | z ∈ Q.1 ∧ z ∉ line y x.1} :=
-          { toFun := fun ⟨⟨x, z⟩, hxQ, hxy, hzQ, hzl⟩ => ⟨⟨x, hxQ, hxy⟩, ⟨z, hzQ, hzl⟩⟩
-            invFun := fun ⟨⟨x, hxQ, hxy⟩, ⟨z, hzQ, hzl⟩⟩ => ⟨⟨x, z⟩, hxQ, hxy, hzQ, hzl⟩
-            left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
-            right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ => rfl }
-        rw [Cardinal.mk_congr heqQ, Cardinal.mk_sigma]
-        simp only [hfibQ, Cardinal.sum_const, Cardinal.lift_id]
-        have hbase : #({x ∈ Q.1 | x ≠ y} : Set X) = ((m₃ - 1 : ℕ) : Cardinal.{u}) := by
-          have h := mk_sdiff_singleton_eq_sub_one Q.2.2
-          rw [h3 Q.1 Q.2.1.1 Q.2.1.2, cardSubOne_nat] at h
-          exact h
-        rw [hbase]; norm_cast
-      have heq_tot : S_y ≃ Σ Q : 𝒫y, (f ⁻¹' {Q} : Set S_y) :=
-        { toFun := fun s => ⟨f s, s, rfl⟩
-          invFun := fun ⟨_, s, _⟩ => s
-          left_inv := fun _ => rfl
-          right_inv := fun ⟨Q, s, hs⟩ => by subst hs; rfl }
-      rw [Cardinal.mk_congr heq_tot, Cardinal.mk_sigma]
-      simp only [hfib, Cardinal.sum_const, Cardinal.lift_id]
-    have hdenom_pos : 0 < (m₃ - 1) * (m₃ - m₂) := by
-      have : 0 < m₃ - 1 := by omega
-      have : 0 < m₃ - m₂ := by omega
-      positivity
-    have h𝒫y_fin : #𝒫y < ℵ₀ := by
-      have hle : #𝒫y ≤ #𝒫y * (((m₃ - 1) * (m₃ - m₂) : ℕ) : Cardinal.{u}) := by
-        calc #𝒫y = #𝒫y * 1 := (mul_one _).symm
-          _ ≤ #𝒫y * (((m₃ - 1) * (m₃ - m₂) : ℕ) : Cardinal.{u}) :=
-              mul_le_mul' le_rfl (by exact_mod_cast hdenom_pos)
-      exact lt_of_le_of_lt (hle.trans_eq (hSy_fib.symm.trans hSy_card))
-        (Cardinal.lt_aleph0.mpr ⟨(m₄ - 1) * (m₄ - m₂), by norm_cast⟩)
-    obtain ⟨k, hk⟩ := Cardinal.lt_aleph0.mp h𝒫y_fin
-    have hnat : k * ((m₃ - 1) * (m₃ - m₂)) = (m₄ - 1) * (m₄ - m₂) := by
-      have h := hSy_fib.symm.trans hSy_card
-      rw [hk] at h
-      exact_mod_cast h
-    have hdiv : (m₄ - 1) * (m₄ - m₂) = (1 + l + l ^ 2) * ((m₃ - 1) * (m₃ - m₂)) := by
-      have hm₂_le_m₄ : m₂ ≤ m₄ := by
-        dsimp only [m₄]
-        have hsub : m₂ - 1 + 1 = m₂ := by omega
-        nlinarith
-      zify [show 1 ≤ m₃ by omega, show m₂ ≤ m₃ by omega,
-        show 1 ≤ m₄ by omega, hm₂_le_m₄]
-      rw [hm₃_z, hm₄_z]; ring
-    have hk_eq : k = 1 + l + l ^ 2 := Nat.eq_of_mul_eq_mul_right hdenom_pos (hnat.trans hdiv)
-    rw [hk, hk_eq]
+    have hset : ({P : Set X | IsPlane P ∧ y ∈ P} : Set (Set X)) =
+        {Q : Set X | IsPlane Q ∧ Q ⊆ Set.univ ∧ y ∈ Q} := by
+      ext Q; simp
+    rw [hset]
+    exact mk_planes_in_rank_four_through hR hW h2 h3 hPar hm₃_eq isFlat_univ hrk4 (Set.mem_univ y)
   have hdvd_tot : m₃ ∣ m₄ * (1 + l + l ^ 2) := by
     let Inc : Set (X × Set X) := {yP | IsPlane yP.2 ∧ yP.1 ∈ yP.2}
     have hInc₁ : #Inc = ((m₄ * (1 + l + l ^ 2) : ℕ) : Cardinal.{u}) := by

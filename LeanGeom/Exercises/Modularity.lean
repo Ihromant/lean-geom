@@ -2,13 +2,12 @@ import LeanGeom.Liner.Modularity.Regularity
 import LeanGeom.Liner.Axioms
 import LeanGeom.Liner.Axioms.Balanced
 import LeanGeom.Liner.Axioms.Parallelity
-import Mathlib.Data.ZMod.Basic
 import LeanGeom.Examples.Playfair
 
 /-!
 # Modularity Exercises (Chapter 5)
 
-- **Exercise 5.4.3** (`exercise_5_4_3`):
+- **Exercise 5.4.4** (`exercise_5_4_4`):
   Hall's 81-point liner (`Hall81` from Example 4.1.11) is affine and not weakly modular.
 - **Exercise 5.6.15** (`isProaffine_of_isBalanced_isRegular_mk_line_le_four`):
   Every balanced regular liner with `|X|₂ ≤ 4` is proaffine (using Spence's classification of
@@ -23,9 +22,9 @@ open Cardinal
 
 variable {X : Type u} [Liner X]
 
-/-- **Exercise 5.4.3**: There exists an affine liner (Hall's 81-point liner from Example 4.1.11)
+/-- **Exercise 5.4.4**: There exists an affine liner (Hall's 81-point liner from Example 4.1.11)
 that is not weakly modular. -/
-theorem exercise_5_4_3 :
+theorem exercise_5_4_4 :
     ∃ inst : Liner Examples.Hall81,
       @IsAffine Examples.Hall81 inst ∧ ¬ @IsWeaklyModular Examples.Hall81 inst := by
   obtain ⟨inst, _, hPlay, _, hNotReg, _⟩ := Examples.example_4_1_11

@@ -57,6 +57,8 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
 - `playfair_weaklyModular_tfae (hPlay : IsPlayfair X) :` (Cor 5.4.2)
   `[IsWeaklyModular X, IsRegular X, IsWeaklyRegular X, IsRanked X, IsBalanced X,`
   ` IsKRanked X 4 ∨ IsKBalanced X 4, ¬ ∃ F, IsFlat F ∧ rank F = 4 ∧ #F = 81]`
+- `isBalanced_iff_isKBalanced_two_and_three_of_isWeaklyModular [Finite X]`
+  `(hWM : IsWeaklyModular X) : IsBalanced X ↔ IsKBalanced X 2 ∧ IsKBalanced X 3` (Cor 5.4.3)
 - `modular_char_tfae : [IsModular X, IsStronglyRegular X, IsProjective X]` (Thm 5.5.1)
 
 ## `Partitions` (§5.6, Part 1)
@@ -71,10 +73,19 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
   `(hrk4 : 4 ≤ rank (Set.univ : Set X)) (hNotProj : ¬ IsProjective X)`
   `{μ ν : Cardinal.{u}} (h2 : IsKBalancedWith X 2 μ) (h3 : IsKBalancedWith X 3 ν) :`
   `∃ κ : Cardinal.{u}, μ ≤ κ ∧ ν = μ * κ` (Cor 5.6.3)
+- `exists_parallel_nat_of_balanced2_balanced3 (h3rk : 3 ≤ rank (Set.univ : Set X))`
+  `{m₂ m₃ : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃) :`
+  `2 ≤ m₂ ∧ m₂ < m₃ ∧ ∃ p : ℕ, IsKParallel X p ∧ m₃ = 1 + (m₂ - 1) * (m₂ + p)`
 - `mk_rank_four_eq_of_isWeaklyRegular (hR : IsRanked X) (hW : IsWeaklyRegular X)`
-  `{m₂ m₃ p : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃)`
-  `(hm₃_eq : m₃ = 1 + (m₂ - 1) * (m₂ + p)) {Y : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4) :`
+  `{m₂ p : ℕ} (h2 : IsKBalancedWith X 2 m₂) (hPar : IsKParallel X p)`
+  `{Y : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4) :`
   `#Y = ((1 + (m₂ - 1) * (1 + (m₂ + p - 1) + (m₂ + p - 1) ^ 2) : ℕ) : Cardinal.{u})`
+- `mk_planes_in_rank_four_through (hR : IsRanked X) (hW : IsWeaklyRegular X)`
+  `{m₂ m₃ p : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃)`
+  `(hPar : IsKParallel X p) (hm₃_eq : m₃ = 1 + (m₂ - 1) * (m₂ + p))`
+  `{Y : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4) {y : X} (hyY : y ∈ Y) :`
+  `#({Q : Set X | IsPlane Q ∧ Q ⊆ Y ∧ y ∈ Q} : Set (Set X)) =`
+  `  ((1 + (m₂ + p - 1) + (m₂ + p - 1) ^ 2 : ℕ) : Cardinal.{u})`
 - `exists_disjoint_plane_in_rank_four (hWM : IsWeaklyModular X) (hNotProj : ¬ IsProjective X)`
   `{m₂ m₃ : ℕ} (h2 : IsKBalancedWith X 2 m₂) (h3 : IsKBalancedWith X 3 m₃)`
   `{Y P : Set X} (hY_flat : IsFlat Y) (hY_rk : rank Y = 4) (hP : IsPlane P) (hPY : P ⊆ Y)`
