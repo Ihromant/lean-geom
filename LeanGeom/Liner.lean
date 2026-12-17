@@ -5,6 +5,7 @@ import LeanGeom.Liner.Modularity
 import LeanGeom.Liner.Parallelity
 import LeanGeom.Liner.Spread
 import LeanGeom.Liner.Completion
+import LeanGeom.Liner.Free
 
 /-!
 # Liner Geometry
