@@ -4,13 +4,15 @@ import LeanGeom.Papers.DiffFamily.Search
 import LeanGeom.Papers.DiffFamily.Completeness
 import LeanGeom.Papers.DiffFamily.CyclicSearch
 import LeanGeom.Papers.DiffFamily.AbelianSearch
+import LeanGeom.Papers.DiffFamily.NonAbelianSearch
 
 /-!
 # Difference Families on Finite Groups (Barrel)
 
 Re-exports all formalization modules for I. Hetman,
 *Algorithms for constructing difference families and Steiner systems S(2,k,v) on finite groups*,
-together with the verified pruning optimizations for cyclic and Abelian backtracking search.
+together with the verified pruning optimizations for cyclic, Abelian, and non-Abelian
+backtracking search.
 
 ## API Index
 
@@ -58,6 +60,10 @@ together with the verified pruning optimizations for cyclic and Abelian backtrac
   `(diffSet B).card = B.card * (B.card - 1)` (Thm 2.19(4))
 - `IsBaseBlock.card_diffSet_of_isCoset [Fintype G] {B : Finset G} (hB : IsBaseBlock B)`
   `(hcoset : IsCoset B) : (diffSet B).card = B.card - 1` (Thm 2.19(5))
+- `IsBaseBlock.card_diffSet_mul_card_stabilizer [Fintype G] {B : Finset G} (hB : IsBaseBlock B) :`
+  `(diffSet B).card * Fintype.card (stabilizer B) = B.card * (B.card - 1)`
+- `IsBaseBlock.card_diffSet [Fintype G] {B : Finset G} (hB : IsBaseBlock B) :`
+  `(diffSet B).card = B.card * (B.card - 1) / Fintype.card (stabilizer B)`
 - `IsBaseBlock.conj_mem_stabilizer_of_sq_eq_one {B : Finset G} (hB : IsBaseBlock B) {g : G}`
   `(hg : g ∈ diffSet B) (hsq : g * g = 1) : ∃ a ∈ B, a * g * a⁻¹ ∈ stabilizer B` (Thm 2.19(6))
 - `IsBaseBlock.sq_ne_one_of_mem_diffSet_of_isFull {B : Finset G} (hB : IsBaseBlock B)`
@@ -269,4 +275,22 @@ together with the verified pruning optimizations for cyclic and Abelian backtrac
   `(hpref : ∀ p ∈ P, ∀ b ∈ B \ P, p < b) (α : G ≃* G) (s : G)`
   `(hlt : finsetLexLt (mapBlockAut α (leftTrans s⁻¹ P)) P) :`
   `finsetLexLt (mapBlockAut α (leftTrans s⁻¹ B)) B`
+
+### `LeanGeom.Papers.DiffFamily.NonAbelianSearch` (`namespace DiffFamily.NonAbelian`)
+- `isBaseBlock_and_stabilizer_eq_of_card_diffSet {H : Subgroup G} [DecidablePred (· ∈ H)]`
+  `{B : Finset G} (hBne : B.Nonempty) (hH : ∀ h ∈ H, leftTrans h B = B)`
+  `(hcard : (diffSet B).card * Fintype.card H = B.card * (B.card - 1)) :`
+  `IsBaseBlock B ∧ stabilizer B = H`
+- `IsBaseBlock.sub_coset_union {B B' : Finset G} (hB : IsBaseBlock B) (hsub : B' ⊆ B)`
+  `(hcard : 2 ≤ B'.card) (hinv : ∀ h ∈ stabilizer B, leftTrans h B' = B') :`
+  `IsBaseBlock B' ∧ stabilizer B' = stabilizer B ∧`
+  `(diffSet B').card * Fintype.card (stabilizer B) = B'.card * (B'.card - 1)`
+- `clique_fast_reject {C : Finset α} (hC : C.Nonempty) (π : α ≃ α)`
+  `{x : α} (hx : x ∈ C) (hlt : π x < C.min' hC) : finsetLexLt (C.image π) C`
+- `clique_fstStab_minimal {C : Finset α} {c0 c1 : α} (hc0 : c0 ∈ C) (hc1 : c1 ∈ C)`
+  `(h01 : c0 < c1) (hmin : ∀ x ∈ C, x ≠ c0 → c1 ≤ x) (π : α ≃ α)`
+  `(hfix : π c0 = c0) (hlt : π c1 < c1) : finsetLexLt (C.image π) C`
+- `dfsCliques_involution_bound {C avail coversInv : Finset α} (hC : C.Nonempty)`
+  `(hsub : C ⊆ avail) {j : α} (hjC : j ∈ C) (hjCov : j ∈ coversInv) :`
+  `C.min' hC ≤ (avail ∩ coversInv).max' ⟨j, Finset.mem_inter.mpr ⟨hsub hjC, hjCov⟩⟩`
 -/

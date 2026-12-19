@@ -354,6 +354,68 @@ theorem IsBaseBlock.card_diffSet_of_isCoset [Fintype G] {B : Finset G}
   · intro s₁ s₂ h
     exact mul_left_cancel (mul_right_cancel h)
 
+/-- General cardinality formula for a base block:
+`|ΔB| * |G_B| = |B| * (|B| - 1)`. -/
+theorem IsBaseBlock.card_diffSet_mul_card_stabilizer [Fintype G] {B : Finset G}
+    (hB : IsBaseBlock B) :
+    (diffSet B).card * Fintype.card (stabilizer B) = B.card * (B.card - 1) := by
+  have hfib : ∀ d ∈ diffSet B,
+      (B.offDiag.filter (fun p => p.1⁻¹ * p.2 = d)).card = Fintype.card (stabilizer B) := by
+    intro d hd
+    rcases mem_diffSet.mp hd with ⟨a, ha, c, hc, hac, rfl⟩
+    have heq : B.offDiag.filter (fun p => p.1⁻¹ * p.2 = a⁻¹ * c) =
+        (stabFinset B).image (fun g => (g * a, g * c)) := by
+      ext ⟨x, y⟩
+      simp only [Finset.mem_filter, Finset.mem_offDiag, Finset.mem_image, stabFinset,
+        Finset.mem_univ, true_and, Prod.mk.injEq]
+      constructor
+      · rintro ⟨⟨hx, hy, hxy⟩, hdiff⟩
+        refine ⟨x * a⁻¹, ?_, by group, ?_⟩
+        · have h1 : x ∈ B ∩ leftTrans (x * a⁻¹) B := by
+            rw [Finset.mem_inter, mem_leftTrans]
+            exact ⟨hx, by simpa [mul_assoc] using ha⟩
+          have h2 : y ∈ B ∩ leftTrans (x * a⁻¹) B := by
+            rw [Finset.mem_inter, mem_leftTrans]
+            refine ⟨hy, ?_⟩
+            have : (x * a⁻¹)⁻¹ * y = c := by
+              calc (x * a⁻¹)⁻¹ * y = a * (x⁻¹ * y) := by group
+                _ = a * (a⁻¹ * c) := by rw [hdiff]
+                _ = c := mul_inv_cancel_left a c
+            rwa [this]
+          exact (hB.2 (x * a⁻¹) (Finset.one_lt_card.mpr ⟨x, h1, y, h2, hxy⟩)).symm
+        · calc x * a⁻¹ * c = x * (a⁻¹ * c) := mul_assoc x a⁻¹ c
+            _ = x * (x⁻¹ * y) := by rw [← hdiff]
+            _ = y := mul_inv_cancel_left x y
+      · rintro ⟨g, hg, rfl, rfl⟩
+        have hga : g * a ∈ B := by
+          have : g * a ∈ leftTrans g B := by
+            rw [mem_leftTrans, inv_mul_cancel_left]
+            exact ha
+          rwa [hg] at this
+        have hgc : g * c ∈ B := by
+          have : g * c ∈ leftTrans g B := by
+            rw [mem_leftTrans, inv_mul_cancel_left]
+            exact hc
+          rwa [hg] at this
+        exact ⟨⟨hga, hgc, fun h => hac (mul_left_cancel h)⟩, by group⟩
+    rw [heq, Finset.card_image_of_injective _ (fun g₁ g₂ h =>
+      mul_right_cancel (congrArg Prod.fst h)), card_stabFinset]
+  have hsum : B.offDiag.card = ∑ d ∈ diffSet B,
+      (B.offDiag.filter (fun p => p.1⁻¹ * p.2 = d)).card :=
+    Finset.card_eq_sum_card_fiberwise (fun p hp => Finset.mem_image_of_mem _ hp)
+  have hoff : B.offDiag.card = B.card * (B.card - 1) := by
+    rw [Finset.offDiag_card]
+    cases h : B.card with
+    | zero => simp
+    | succ n => rw [Nat.add_sub_cancel, Nat.mul_succ, Nat.add_sub_cancel]
+  rw [← hoff, hsum, Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul]
+
+/-- General cardinality formula for a base block (division form):
+`|ΔB| = |B| * (|B| - 1) / |G_B|`. -/
+theorem IsBaseBlock.card_diffSet [Fintype G] {B : Finset G} (hB : IsBaseBlock B) :
+    (diffSet B).card = B.card * (B.card - 1) / Fintype.card (stabilizer B) := by
+  rw [← hB.card_diffSet_mul_card_stabilizer, Nat.mul_div_cancel _ Fintype.card_pos]
+
 /-- Thm 2.19(6) (corrected for general finite groups):
 If `g ∈ ΔB` has `g^2 = 1`, then some conjugate `a * g * a⁻¹` (`a ∈ B`) lies in `G_B`. -/
 theorem IsBaseBlock.conj_mem_stabilizer_of_sq_eq_one {B : Finset G}
