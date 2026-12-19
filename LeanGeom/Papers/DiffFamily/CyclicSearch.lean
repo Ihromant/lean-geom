@@ -275,4 +275,59 @@ theorem cyclic_accept_diff_conflict {v el bi bj y : ℕ}
 
 end CyclicAccept
 
+section ModularObstruction
+
+/-- If `d ∣ v`, `b < v`, and `a % d ≠ b % d`, then `cycDiff v a b` is not divisible by `d`.
+In particular, a block whose elements have pairwise distinct residues mod `d` covers no
+nonzero multiples of `d`. -/
+theorem not_dvd_cycDiff_of_mod_inj {v d a b : ℕ}
+    (hdv : d ∣ v) (hbv : b < v) (hmod : a % d ≠ b % d) :
+    ¬ (d ∣ cycDiff v a b) := by
+  intro hdvd
+  apply hmod
+  simp only [cycDiff] at hdvd
+  split_ifs at hdvd with hba
+  · rcases hdvd with ⟨q, hq⟩
+    have ha : a = b + d * q := by omega
+    rw [ha, Nat.add_mul_mod_self_left]
+  · rcases hdvd with ⟨q, hq⟩
+    rcases hdv with ⟨m, rfl⟩
+    have ha : a + d * m = b + d * q := by omega
+    have h1 : (a + d * m) % d = (b + d * q) % d := congrArg (· % d) ha
+    simpa [Nat.add_mul_mod_self_left] using h1
+
+/-- Modular obstruction for unmerged multi-orbit cyclic designs with `n = 0` full blocks:
+if `d ∣ v` (`0 < d`), a fixed-point subgroup difference set `H` has `|H| ≤ d - 1`, and
+every block `B ∈ ℱ` has pairwise distinct residues mod `d`, then covering all nonzero
+multiples of `d` in `[1, v)` forces `v ≤ d * d`.
+(For `d = k - 1`, this rules out `v = 27, k = 4`; `v = 64, k = 5`; `v = 125, k = 6`.) -/
+theorem multiOrbit_unmerged_obstruction {v d : ℕ} (hd : 0 < d) (hdv : d ∣ v)
+    {H : Finset ℕ} {ℱ : Finset (Finset ℕ)}
+    (hHcard : H.card ≤ d - 1)
+    (hBlt : ∀ B ∈ ℱ, ∀ x ∈ B, x < v)
+    (hBmod : ∀ B ∈ ℱ, Set.InjOn (· % d) (B : Set ℕ))
+    (hcover : ∀ x, 0 < x → x < v → d ∣ x →
+      x ∈ H ∨ ∃ B ∈ ℱ, ∃ a ∈ B, ∃ b ∈ B, a ≠ b ∧ cycDiff v a b = x) :
+    v ≤ d * d := by
+  rcases hdv with ⟨m, rfl⟩
+  have hsub : ((Finset.Ico 1 m).image (d * ·)) ⊆ H := by
+    intro x hx
+    rcases Finset.mem_image.mp hx with ⟨i, hi, rfl⟩
+    rw [Finset.mem_Ico] at hi
+    have hx0 : 0 < d * i := Nat.mul_pos hd (by omega)
+    have hxv : d * i < d * m := Nat.mul_lt_mul_of_pos_left hi.2 hd
+    rcases hcover (d * i) hx0 hxv ⟨i, rfl⟩ with hxH | ⟨B, hB, a, ha, b, hb, hab, heq⟩
+    · exact hxH
+    · exfalso
+      have hne : a % d ≠ b % d := fun h => hab (hBmod B hB ha hb h)
+      exact not_dvd_cycDiff_of_mod_inj ⟨m, rfl⟩ (hBlt B hB b hb) hne (heq ▸ ⟨i, rfl⟩)
+  have hcard : m - 1 ≤ H.card := by
+    have hinj : Function.Injective (d * ·) := fun i j h => Nat.eq_of_mul_eq_mul_left hd h
+    have h1 := Finset.card_le_card hsub
+    rwa [Finset.card_image_of_injective _ hinj, Nat.card_Ico] at h1
+  have hm : m ≤ d := by omega
+  exact Nat.mul_le_mul_left d hm
+
+end ModularObstruction
+
 end DiffFamily.Cyclic

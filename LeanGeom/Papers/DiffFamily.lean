@@ -5,6 +5,7 @@ import LeanGeom.Papers.DiffFamily.Completeness
 import LeanGeom.Papers.DiffFamily.CyclicSearch
 import LeanGeom.Papers.DiffFamily.AbelianSearch
 import LeanGeom.Papers.DiffFamily.NonAbelianSearch
+import LeanGeom.Papers.DiffFamily.MultiOrbit
 
 /-!
 # Difference Families on Finite Groups (Barrel)
@@ -237,6 +238,13 @@ backtracking search.
   `(hy : el < y) (hyv : y < v) :`
   `(cycDiff v y bj = cycDiff v el bi → bi < bj ∧ y - el = bj - bi) ∧`
   `(cycDiff v y bj = cycDiff v bi el → y = bj + (v - el + bi))`
+- `not_dvd_cycDiff_of_mod_inj {v d a b : ℕ} (hdv : d ∣ v) (hbv : b < v)`
+  `(hmod : a % d ≠ b % d) : ¬ (d ∣ cycDiff v a b)`
+- `multiOrbit_unmerged_obstruction {v d : ℕ} (hd : 0 < d) (hdv : d ∣ v)`
+  `{H : Finset ℕ} {ℱ : Finset (Finset ℕ)} (hHcard : H.card ≤ d - 1)`
+  `(hBlt : ∀ B ∈ ℱ, ∀ x ∈ B, x < v) (hBmod : ∀ B ∈ ℱ, Set.InjOn (· % d) (B : Set ℕ))`
+  `(hcover : ∀ x, 0 < x → x < v → d ∣ x → x ∈ H ∨ ∃ B ∈ ℱ, ∃ a ∈ B, ∃ b ∈ B,`
+  `a ≠ b ∧ cycDiff v a b = x) : v ≤ d * d`
 
 ### `LeanGeom.Papers.DiffFamily.AbelianSearch` (`namespace DiffFamily.Abelian`)
 - `exists_leftTrans_min_unused {Δ B : Finset G} {m : G}`
@@ -295,4 +303,26 @@ backtracking search.
 - `dfsCliques_involution_bound {C avail coversInv : Finset α} (hC : C.Nonempty)`
   `(hsub : C ⊆ avail) {j : α} (hjC : j ∈ C) (hjCov : j ∈ coversInv) :`
   `C.min' hC ≤ (avail ∩ coversInv).max' ⟨j, Finset.mem_inter.mpr ⟨hsub hjC, hjCov⟩⟩`
+
+### `LeanGeom.Papers.DiffFamily.MultiOrbit` (`namespace DiffFamily.MultiOrbit`)
+- `infLine (L : Set Ω) : Set (G ⊕ Ω) := Sum.inr '' L`
+- `finiteLine (g : G) (B : Finset G) : Set (G ⊕ Ω) := Sum.inl '' (leftTrans g B : Set G)`
+- `mixedLine (g : G) (B : Finset G) (ω : Ω) : Set (G ⊕ Ω) :=`
+  `Sum.inl '' (leftTrans g B : Set G) ∪ {Sum.inr (g • ω)}`
+- `@[simp] inl_not_mem_infLine`, `@[simp] inr_mem_infLine`, `@[simp] inl_mem_finiteLine`,
+  `@[simp] inr_not_mem_finiteLine`, `@[simp] inl_mem_mixedLine`, `@[simp] inr_mem_mixedLine`
+- `multiOrbitLineFamily (ℱ : Finset (Finset G)) (ℳ : Finset (Finset G × Ω))`
+  `(linesΩ : Set (Set Ω)) : Set (Set (G ⊕ Ω))`
+- `infResidues (B : Finset G) (ω : Ω) : Finset Ω := B.image (fun b => b⁻¹ • ω)`
+- `@[simp] mem_infResidues {ω' : Ω} {B : Finset G} {ω : Ω} :`
+  `ω' ∈ infResidues B ω ↔ ∃ b ∈ B, b⁻¹ • ω = ω'`
+- `structure IsMultiOrbitDiffFamily (ℱ : Finset (Finset G)) (ℳ : Finset (Finset G × Ω)) : Prop`
+- `toLiner (ℱ : Finset (Finset G)) (ℳ : Finset (Finset G × Ω)) (linesΩ : Set (Set Ω))`
+  `(hℱℳ : IsMultiOrbitDiffFamily ℱ ℳ)`
+  `(hΩ_unique : ∀ ω₁ ω₂ : Ω, ω₁ ≠ ω₂ → ∃! L, L ∈ linesΩ ∧ ω₁ ∈ L ∧ ω₂ ∈ L)`
+  `(hΩ_card : ∀ L ∈ linesΩ, ∃ ω₁ ω₂ : Ω, ω₁ ≠ ω₂ ∧ ω₁ ∈ L ∧ ω₂ ∈ L) : Liner (G ⊕ Ω)`
+- `toLiner_isLine_iff ... (S : Set (G ⊕ Ω)) :`
+  `@Liner.IsLine (G ⊕ Ω) (toLiner ℱ ℳ linesΩ hℱℳ hΩ_unique hΩ_card) S ↔`
+  `S ∈ multiOrbitLineFamily ℱ ℳ linesΩ`
+- `toOneRotationalLiner (ℱ : Finset (Finset G)) (H : Finset G) ... : Liner (G ⊕ Unit)`
 -/
