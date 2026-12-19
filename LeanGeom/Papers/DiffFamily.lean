@@ -207,6 +207,9 @@ backtracking search.
   `b ⟨k - 1, _⟩ < v - b ⟨2, _⟩ + b ⟨1, _⟩`
 - `sum_smallest_le_sum {A M S : Finset ℕ} (hSA : S ⊆ A) (hcard : M.card = S.card)`
   `(hmin : ∀ x ∈ M, ∀ y ∈ A \ M, x ≤ y) : ∑ x ∈ M, x ≤ ∑ y ∈ S, y`
+- `sum_smallest_mono {A A' M M' : Finset ℕ} {r : ℕ} (hA'A : A' ⊆ A) (hM'A' : M' ⊆ A')`
+  `(hMcard : M.card = r) (hM'card : M'.card = r) (hmin : ∀ x ∈ M, ∀ y ∈ A \ M, x ≤ y) :`
+  `∑ x ∈ M, x ≤ ∑ y ∈ M', y`
 - `sum_consecutive_gaps {r : ℕ} {f : ℕ → ℕ} (hmono : ∀ i < r, f i < f (i + 1)) :`
   `∑ i ∈ Finset.range r, (f (i + 1) - f i) = f r - f 0`
 - `minMidSpace_le_gap {A M : Finset ℕ} {r : ℕ} {f : ℕ → ℕ} (hMcard : M.card = r)`
@@ -225,12 +228,11 @@ backtracking search.
   `(hbl : ∀ j, y j ∉ blackList) (hfl : ∀ j, y j - el ∉ filter) :`
   `r ≤ ((Finset.Ioo el limit).filter (fun x => x ∉ blackList ∧ x - el ∉ filter)).card`
 - `cyclic_midpoint_iff {v val el y : ℕ} (hval : val < el) (hy : el < y) (hyv : y < v) :`
-  `cycDiff v y val = cycDiff v el y ↔ 2 * (y - el) = v - el + val`
+  `cycDiff v y val = cycDiff v el y ↔ 2 * y = el + val + v`
 - `cyclic_outDiff_symm (v el bi bj : ℕ) : bj + (v - el + bi) = bi + (v - el + bj)`
-- `cyclic_forward_diff_covered {bi bj el y : ℕ} (hij : bi < bj) (hjel : bj < el)`
-  `(hy : y = bj + (el - bi)) : y - el = bj - bi`
-- `cyclic_forward_diff_le {bi bj el : ℕ} (hji : bj ≤ bi) (hiel : bi < el) :`
-  `bj + (el - bi) ≤ el`
+- `cyclic_forward_diff_iff {v bi bj el y : ℕ} (hbi : bi < v) (hbj : bj < v)`
+  `(hel : el < v) (hy : y < v) :`
+  `cycDiff v y bj = cycDiff v el bi ↔ cycDiff v y el = cycDiff v bj bi`
 - `cyclic_accept_diff_conflict {v el bi bj y : ℕ} (hbi : bi < el) (hbj : bj < el)`
   `(hy : el < y) (hyv : y < v) :`
   `(cycDiff v y bj = cycDiff v el bi → bi < bj ∧ y - el = bj - bi) ∧`

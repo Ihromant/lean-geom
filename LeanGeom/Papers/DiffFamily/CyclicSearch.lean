@@ -126,6 +126,17 @@ theorem sum_smallest_le_sum {A M S : Finset ℕ}
     have hne' : S \ M = ∅ := Finset.card_eq_zero.mp hcardDiff.symm
     rw [hne, hne']
 
+/-- Shrinking the available set `A' ⊆ A` (e.g., after adding `x` to `Δ`) can only
+increase the sum of the `r` smallest elements: `s ≤ s'`. -/
+theorem sum_smallest_mono {A A' M M' : Finset ℕ} {r : ℕ}
+    (hA'A : A' ⊆ A)
+    (hM'A' : M' ⊆ A')
+    (hMcard : M.card = r)
+    (hM'card : M'.card = r)
+    (hmin : ∀ x ∈ M, ∀ y ∈ A \ M, x ≤ y) :
+    ∑ x ∈ M, x ≤ ∑ y ∈ M', y :=
+  sum_smallest_le_sum (hM'A'.trans hA'A) (hMcard.trans hM'card.symm) hmin
+
 /-- Telescoping sum of consecutive gaps of a strictly increasing sequence. -/
 lemma sum_consecutive_gaps {r : ℕ} {f : ℕ → ℕ} (hmono : ∀ i < r, f i < f (i + 1)) :
     ∑ i ∈ Finset.range r, (f (i + 1) - f i) = f r - f 0 := by
@@ -219,11 +230,10 @@ end Lookahead
 section CyclicAccept
 
 /-- For `val < el < y < v`, `y` creates a repeated midpoint difference with `(val, el)`
-(`cycDiff v y val = cycDiff v el y`) iff `2 * (y - el) = v - el + val`, i.e.,
-`outDiff = v - el + val` is even and `y = el + outDiff / 2`. -/
+(`cycDiff v y val = cycDiff v el y`) iff `2 * y = el + val + v`. -/
 theorem cyclic_midpoint_iff {v val el y : ℕ}
     (hval : val < el) (hy : el < y) (hyv : y < v) :
-    cycDiff v y val = cycDiff v el y ↔ 2 * (y - el) = v - el + val := by
+    cycDiff v y val = cycDiff v el y ↔ 2 * y = el + val + v := by
   have h1 : cycDiff v y val = y - val := by
     simp only [cycDiff, show val ≤ y by omega, ↓reduceIte]
   have h2 : cycDiff v el y = el + v - y := by
@@ -237,19 +247,14 @@ theorem cyclic_outDiff_symm (v el bi bj : ℕ) :
     bj + (v - el + bi) = bi + (v - el + bj) := by
   omega
 
-/-- For `bi < bj < el < y`, if `y = bj + (el - bi)` (a `block[j] + diff` position),
-then `y - el = bj - bi`, which is already a difference in `Δ` and therefore already
-marked by `or_shifted(newFilter, el)`. -/
-theorem cyclic_forward_diff_covered {bi bj el y : ℕ}
-    (hij : bi < bj) (hjel : bj < el) (hy : y = bj + (el - bi)) :
-    y - el = bj - bi := by
-  omega
-
-/-- For `bj ≤ bi < el`, the `block[j] + diff` position `bj + (el - bi)` is `≤ el`,
-so it cannot forbid any future candidate `y > el`. -/
-theorem cyclic_forward_diff_le {bi bj el : ℕ} (hji : bj ≤ bi) (hiel : bi < el) :
-    bj + (el - bi) ≤ el := by
-  omega
+/-- Unconditional forward-difference reduction in `ℤ_v`: for any `bi, bj, el, y < v`,
+`y - bj ≡ el - bi (mod v)` iff `y - el ≡ bj - bi (mod v)`. Thus every forward forbidden
+position `bj + (el - bi) (mod v)` already lies in `el + Δ'`. -/
+theorem cyclic_forward_diff_iff {v bi bj el y : ℕ}
+    (hbi : bi < v) (hbj : bj < v) (hel : el < v) (hy : y < v) :
+    cycDiff v y bj = cycDiff v el bi ↔ cycDiff v y el = cycDiff v bj bi := by
+  simp only [cycDiff]
+  split_ifs <;> omega
 
 /-- Any `y` with `el < y < v` that conflicts with `el` and an existing element `bi < el`
 via `cycDiff v y bj = cycDiff v el bi` (or `cycDiff v y bj = cycDiff v bi el`) is caught
