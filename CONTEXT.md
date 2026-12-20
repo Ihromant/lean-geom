@@ -48,6 +48,12 @@
   - `linter.style.whitespace`: No trailing whitespace; all top-level commands start at column 0.
   - `linter.flexible`: Never leave a non-terminal `simp [...]` (use `simp only [...]` mid-proof;
     `simp`/`simpa` is fine only when it closes the goal).
+- **`List.TFAE.out` (1-based indexing):** In this project's Mathlib version, `List.TFAE.out`
+  uses **1-based** indices (first item is `1`, NOT `0`; e.g., `.out 3 1` maps condition 3 to
+  condition 1). Never use `0`-based indices. Also avoid anonymous `⟨...⟩` directly as an
+  argument to `.mp`/`.mpr` on `.out` (use `And.intro` or a typed term so Lean can unify).
+- **Forbidden identifiers:** Never use `Π` as an identifier anywhere in Lean code
+  (use `P`, `P₀`, `P₁`, etc. for planes).
 
 ## 4. Formalization Workflow
 - **Incremental delivery:** Work one file or section at a time. Wait for confirmation that the
@@ -56,3 +62,8 @@
   and exercise numbers) in docstrings and comments, even when files are grouped by topic.
 - **Error fixing:** When given a compiler or linter error, respond with a concise, exact patch
   for the failing lines rather than reprinting the whole file.
+
+## 5. Barrel & Identifier Policy
+- Never guess or invent lemma names, theorem signatures, or projection fields from earlier chapters or Mathlib-adjacent helpers in this repo.
+- Before writing any new file or proof that depends on definitions/lemmas from a chapter whose barrel file is not currently in context, stop and ask for the missing barrel file(s) first (list the specific chapters/topics needed).
+- Only use identifiers that appear verbatim in the uploaded barrel files, the current file, or standard Mathlib.
