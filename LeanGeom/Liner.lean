@@ -7,6 +7,7 @@ import LeanGeom.Liner.Spread
 import LeanGeom.Liner.Completion
 import LeanGeom.Liner.Free
 import LeanGeom.Liner.Desargues
+import LeanGeom.Liner.Thales
 
 /-!
 # Liner Geometry

@@ -23,15 +23,21 @@
     submodules in `LeanGeom/Liner/<Topic>/`, and maintain a curated `/-! ... -/` API index.
   - **Top-level barrel (`LeanGeom/Liner.lean`)** re-exports all topic barrels and holds only a
     compact table of contents mapping each topic barrel to its book chapters/sections.
-- **Full-statement barrel rule (no bare signatures):**
-  - Every entry in a topic barrel's `/-! ... -/` API index MUST include:
-    1. Exact declaration name, explicit/implicit binders, and argument types where non-obvious.
-    2. **Complete return type / mathematical statement** (full `↔` RHS, `∃` / `∃!` body,
-       exact definition body for `def`, and `@[simp]` annotations if any).
-    3. **Full ordered list of conditions for every `List.TFAE` theorem** (so callers know exact
-       1-based indices for `.out i j` without guessing).
-    4. Exact book numbering (`Def 6.1.1`, `Thm 6.5.1`, etc.).
-  - Never abbreviate a theorem to just its name and parameter list.
+- **Zero-Elision Barrel Rule (strictly enforced):**
+  - A topic barrel's `/-! ... -/` API index is the **sole source of truth** for downstream chats.
+    Every exported `def`, `structure`, `abbrev`, `lemma`, `proposition`, `theorem`, and `corollary`
+    MUST be listed with:
+    1. **Exact name and full binder list** (all explicit/implicit arguments and types).
+    2. **Complete, unabbreviated return type / mathematical statement**—never write `...`,
+       never omit `↔` RHS, `∃`/`∃!` bodies, or `Prop` hypotheses, and never list a bare name
+       like `parallel_desargues_sides (Thm 10.8.1)`.
+    3. **Exact definition body** for every `def`/`abbrev` (e.g., `IsMoufang`, `IsDesarguesian`)
+       and **all fields** for every `structure`.
+    4. **Full ordered list of conditions** for every `List.TFAE` theorem (1-based).
+    5. Exact book numbering (`Def 10.6.1`, `Thm 10.8.1`, etc.).
+  - **Self-check before finishing a barrel:** If a downstream chat could not call a declaration
+    or unfold a definition using *only* the barrel file, the barrel entry is incomplete and must
+    be expanded before moving on.
 - Treat uploaded barrel files as the ground truth for what is already defined and proved.
   Do not invent lemmas or guess argument orders outside the provided API indexes and Mathlib.
 - When a submodule is completed and compiles cleanly, update its topic barrel's `/-! ... -/`
