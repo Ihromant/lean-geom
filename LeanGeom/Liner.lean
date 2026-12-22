@@ -8,6 +8,7 @@ import LeanGeom.Liner.Completion
 import LeanGeom.Liner.Free
 import LeanGeom.Liner.Desargues
 import LeanGeom.Liner.Thales
+import LeanGeom.Liner.Automorphisms
 
 /-!
 # Liner Geometry

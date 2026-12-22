@@ -4,3 +4,4 @@ import LeanGeom.Examples.Playfair
 import LeanGeom.Examples.Modularity
 import LeanGeom.Examples.Spread
 import LeanGeom.Examples.Completion
+import LeanGeom.Examples.Automorphisms
