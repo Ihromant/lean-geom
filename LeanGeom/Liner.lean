@@ -9,6 +9,7 @@ import LeanGeom.Liner.Free
 import LeanGeom.Liner.Desargues
 import LeanGeom.Liner.Thales
 import LeanGeom.Liner.Automorphisms
+import LeanGeom.Liner.ParallelProjections
 
 /-!
 # Liner Geometry
