@@ -6,3 +6,4 @@ import LeanGeom.Problems.Automorphisms
 import LeanGeom.Problems.ParallelProjections
 import LeanGeom.Problems.Vectors
 import LeanGeom.Problems.Scalars
+import LeanGeom.Problems.VectorAlgebra
