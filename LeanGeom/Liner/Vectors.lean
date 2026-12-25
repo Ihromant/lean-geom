@@ -182,6 +182,13 @@ All declarations live in `namespace Liner` with `{X : Type u} [Liner X]`.
 - `funVecApply_vecAdd (hAffSp : IsAffineSpace X) {u v : Set (X × X)}`
   `(hu : IsFunVector u) (hv : IsFunVector v) (x : X) :`
   `funVecApply (hu.vecAdd hAffSp hv) x = funVecApply hv (funVecApply hu x)` (Cor 14.5.4 (3))
+- `abbrev FunVector (X : Type u) [Liner X] := {v : Set (X × X) // IsFunVector v}`
+- `noncomputable def funVectorGroup (hAffSp : IsAffineSpace X) : Group (FunVector X)`
+  (`@[instance_reducible]`; Thm 14.5.1; `mul := vecAdd`, `one := zeroVec X`, `inv := relInv`)
+- `noncomputable def traEquivFunVector (hAffSp : IsAffineSpace X) (hTh : IsThalesian X) :`
+  `letI := funVectorGroup hAffSp`
+  `traSubgroup hAffSp.isProaffine hAffSp.isRegular hAffSp.three_le_rank ≃* FunVector X`
+  (Thm 14.4.1 / Cor 14.5.2)
 
 ## `VectorSubparallel` (§14.6)
 - `VecSubparallelFlat (v : Set (X × X)) (A : Set X) : Prop :=`

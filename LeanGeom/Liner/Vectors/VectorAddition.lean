@@ -217,4 +217,46 @@ theorem funVecApply_vecAdd (hAffSp : IsAffineSpace X) {u v : Set (X × X)}
     ⟨funVecApply hu x, funVecApply_mem hu x, funVecApply_mem hv (funVecApply hu x)⟩
   exact ((mem_funVector_iff (hu.vecAdd hAffSp hv)).mp hmem).symm
 
+/-! ### Bundled Group Structure on Functional Vectors (Theorems 14.4.1 & 14.5.1) -/
+
+/-- The subtype of functional vectors `X⃗` in a liner `X`. -/
+abbrev FunVector (X : Type u) [Liner X] :=
+  {v : Set (X × X) // IsFunVector v}
+
+/-- **Theorem 14.5.1 (bundled).** Group structure on functional vectors `(X⃗, +)`. -/
+@[instance_reducible]
+noncomputable def funVectorGroup (hAffSp : IsAffineSpace X) : Group (FunVector X) where
+  mul u v := ⟨vecAdd u.1 v.1, u.2.vecAdd hAffSp v.2⟩
+  mul_assoc a b c := Subtype.ext (vecAdd_assoc a.1 b.1 c.1)
+  one := ⟨zeroVec X, zeroVec_isFunVector hAffSp⟩
+  one_mul a := Subtype.ext (zero_vecAdd a.1)
+  mul_one a := Subtype.ext (vecAdd_zero a.1)
+  inv a := ⟨relInv a.1, a.2.relInv hAffSp⟩
+  inv_mul_cancel a := Subtype.ext (neg_vecAdd hAffSp a.2)
+
+/-- **Theorem 14.4.1 / Corollary 14.5.2 (bundled).** Group isomorphism `Tra(X) ≃* X⃗` in a
+Thalesian affine space. -/
+noncomputable def traEquivFunVector (hAffSp : IsAffineSpace X) (hTh : IsThalesian X) :
+    letI := funVectorGroup hAffSp
+    traSubgroup hAffSp.isProaffine hAffSp.isRegular hAffSp.three_le_rank ≃* FunVector X := by
+  letI := funVectorGroup hAffSp
+  let f : traSubgroup hAffSp.isProaffine hAffSp.isRegular hAffSp.three_le_rank →* FunVector X :=
+    ⟨⟨fun T => ⟨funGraph T.1, T.2.funGraph_isFunVector hAffSp⟩,
+      Subtype.ext funGraph_one⟩, fun T₁ T₂ => Subtype.ext (by
+        change funGraph (T₁.1 * T₂.1) = vecAdd (funGraph T₁.1) (funGraph T₂.1)
+        rw [funGraph_mul]
+        exact vecAdd_comm_of_isThalesian hAffSp hTh
+          (T₂.2.funGraph_isFunVector hAffSp).1 (T₁.2.funGraph_isFunVector hAffSp).1)⟩
+  refine MulEquiv.ofBijective f ⟨?_, ?_⟩
+  · intro T₁ T₂ h
+    apply Subtype.ext
+    apply LinerEquiv.ext
+    intro x
+    have hG : funGraph T₁.1 = funGraph T₂.1 := congr_arg Subtype.val h
+    have hmem : (x, T₁.1 x) ∈ funGraph T₂.1 := by rw [← hG]; rfl
+    exact hmem
+  · intro v
+    obtain ⟨T, hT, hgraph⟩ := v.2.exists_isTranslation hAffSp
+    exact ⟨⟨T, hT⟩, Subtype.ext hgraph⟩
+
 end Liner
