@@ -2,6 +2,7 @@ import LeanGeom.Papers.GSpace.BaseBlock
 import LeanGeom.Papers.GSpace.Minimality
 import LeanGeom.Papers.GSpace.Completeness
 import LeanGeom.Papers.GSpace.Aut
+import LeanGeom.Papers.GSpace.Equiv
 
 /-!
 # Difference Families on Finite G-Spaces (Barrel)

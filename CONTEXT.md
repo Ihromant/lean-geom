@@ -60,6 +60,14 @@
   argument to `.mp`/`.mpr` on `.out` (use `And.intro` or a typed term so Lean can unify).
 - **Forbidden identifiers:** Never use `Π` as an identifier anywhere in Lean code
   (use `P`, `P₀`, `P₁`, etc. for planes).
+- **`▸` (`Eq.subst`) hygiene:**
+  - Only use `h ▸ t` when `h : a = b` is already syntactically reduced (no unreduced `Prod`
+    projections like `(a, u).2 = (a, u).1`) and `a` or `b` appears verbatim in the expected type
+    without definitional unfolding.
+  - Never put a term with unresolved metavariables or `by simp` on the RHS of `▸` (e.g., never
+    write `h ▸ pair_subset_line a b (by simp)`—use `refl_left a b` / `refl_right a b`, or use
+    `rw`/`subst` in tactic mode).
+  - Avoid chaining multiple `▸` casts (`h₁ ▸ h₂ ▸ t`); use `subst` or `rw` instead.
 
 ## 4. Formalization Workflow
 - **Incremental delivery:** Work one file or section at a time. Wait for confirmation that the

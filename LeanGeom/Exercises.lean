@@ -6,3 +6,4 @@ import LeanGeom.Exercises.Spread
 import LeanGeom.Exercises.Completion
 import LeanGeom.Exercises.Desargues
 import LeanGeom.Exercises.Automorphisms
+import LeanGeom.Exercises.Vectors

@@ -10,6 +10,7 @@ import LeanGeom.Liner.Desargues
 import LeanGeom.Liner.Thales
 import LeanGeom.Liner.Automorphisms
 import LeanGeom.Liner.ParallelProjections
+import LeanGeom.Liner.Vectors
 
 /-!
 # Liner Geometry
