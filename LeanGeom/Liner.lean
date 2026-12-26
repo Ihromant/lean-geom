@@ -14,6 +14,7 @@ import LeanGeom.Liner.Vectors
 import LeanGeom.Liner.LineAffinities
 import LeanGeom.Liner.Scalars
 import LeanGeom.Liner.VectorAlgebra
+import LeanGeom.Liner.Isomorphisms
 
 /-!
 # Liner Geometry
