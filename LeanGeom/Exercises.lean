@@ -10,3 +10,4 @@ import LeanGeom.Exercises.Vectors
 import LeanGeom.Exercises.Scalars
 import LeanGeom.Exercises.VectorAlgebra
 import LeanGeom.Exercises.Isomorphisms
+import LeanGeom.Exercises.LineAffGroups

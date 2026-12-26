@@ -16,6 +16,7 @@ import LeanGeom.Liner.Scalars
 import LeanGeom.Liner.VectorAlgebra
 import LeanGeom.Liner.Isomorphisms
 import LeanGeom.Liner.AffineAutomorphisms
+import LeanGeom.Liner.LineAffGroups
 
 /-!
 # Liner Geometry
