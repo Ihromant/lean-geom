@@ -19,6 +19,7 @@ import LeanGeom.Liner.AffineAutomorphisms
 import LeanGeom.Liner.LineAffGroups
 import LeanGeom.Liner.Pappian
 import LeanGeom.Liner.Gallucci
+import LeanGeom.Liner.CentralProjections
 
 
 /-!
