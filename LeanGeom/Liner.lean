@@ -20,6 +20,7 @@ import LeanGeom.Liner.LineAffGroups
 import LeanGeom.Liner.Pappian
 import LeanGeom.Liner.Gallucci
 import LeanGeom.Liner.CentralProjections
+import LeanGeom.Liner.Proscalars
 
 
 /-!
