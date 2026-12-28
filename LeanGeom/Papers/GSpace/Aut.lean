@@ -25,6 +25,52 @@ representatives `f : ι → X` paired with `α : G ≃* G` to a semilinear autom
 
 namespace GSpace
 
+section GroupStructure
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+lemma GSpaceAut.ext {φ ψ : GSpaceAut G X}
+    (h1 : φ.toEquiv = ψ.toEquiv) (h2 : φ.autG = ψ.autG) : φ = ψ := by
+  cases φ; cases ψ; simp_all
+
+/-- The bundled semilinear automorphisms `GSpaceAut G X` form a group under composition. -/
+instance : Group (GSpaceAut G X) where
+  one := ⟨Equiv.refl X, MulEquiv.refl G, fun _ _ => rfl⟩
+  mul φ ψ :=
+    ⟨ψ.toEquiv.trans φ.toEquiv, ψ.autG.trans φ.autG, fun g x => by
+      simp [Equiv.trans_apply, MulEquiv.trans_apply, φ.map_smul, ψ.map_smul]⟩
+  inv φ := ⟨φ.toEquiv.symm, φ.autG.symm, φ.symm_map_smul⟩
+  mul_assoc _ _ _ := by
+    apply GSpaceAut.ext <;> (ext; rfl)
+  one_mul _ := by
+    apply GSpaceAut.ext <;> (ext; rfl)
+  mul_one _ := by
+    apply GSpaceAut.ext <;> (ext; rfl)
+  inv_mul_cancel φ := by
+    apply GSpaceAut.ext
+    · ext x; exact φ.toEquiv.symm_apply_apply x
+    · ext g; exact φ.autG.symm_apply_apply g
+
+/-- The automorphism group `Aut(X)` of a `G`-space `X` as a subgroup of `Equiv.Perm X`:
+all bijections `α : X ≃ X` admitting an associated group automorphism `σ : G ≃* G`
+with `α (g • x) = σ g • α x`. -/
+def gSpaceAutSubgroup (G X : Type*) [Group G] [MulAction G X] : Subgroup (Equiv.Perm X) where
+  carrier := {α | ∃ σ : G ≃* G, ∀ (g : G) (x : X), α (g • x) = σ g • α x}
+  one_mem' := ⟨MulEquiv.refl G, fun _ _ => rfl⟩
+  mul_mem' {α β} := by
+    rintro ⟨σα, hα⟩ ⟨σβ, hβ⟩
+    refine ⟨σβ.trans σα, fun g x => ?_⟩
+    change α (β (g • x)) = σα (σβ g) • α (β x)
+    rw [hβ, hα]
+  inv_mem' {α} := by
+    rintro ⟨σ, hα⟩
+    refine ⟨σ.symm, fun g x => ?_⟩
+    apply α.injective
+    change α (α.symm (g • x)) = α (σ.symm g • α.symm x)
+    rw [hα, σ.apply_symm_apply, α.apply_symm_apply, α.apply_symm_apply]
+
+end GroupStructure
+
 section AutCriterion
 
 variable {G X : Type*} [Group G] [MulAction G X]

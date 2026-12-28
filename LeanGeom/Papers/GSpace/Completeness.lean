@@ -6,47 +6,29 @@ import LeanGeom.Papers.GSpace.BaseBlock
 import LeanGeom.Papers.GSpace.Minimality
 
 /-!
-# Completeness of Backtracking Search on Finite G-Spaces (§4)
+# Canonical Base-Hull Chains for Minimized Difference Families (§4)
 
-Proves that base-hull backtracking search is complete up to `Liner.LinerEquiv`
-for all `k`-difference families on a finite `G`-space `X`.
+Formalization of Theorem 4.1 of I. Hetman, T. Banakh, A. Ravsky,
+*Algorithms for constructing Steiner systems on finite G-spaces*.
 
 ## Main definitions
 - `GSpace.pairLexLe`, `GSpace.minPairLex`: lexicographic order and minimum on `X × X`.
-- `GSpace.searchBlock`: single-block base-hull backtracking search tracking `prev`.
-- `GSpace.searchFamily`: multi-block backtracking search picking `min (X²_≠ \ Δ)`.
+- `GSpace.hullChainStep`, `GSpace.hullChain`: canonical base-hull chain
+  `B_{i,j} = ⟨B_{i,j-1} ∪ {min(B_i \ B_{i,j-1})}⟩`.
 
 ## Main theorems
-- `GSpace.exists_minimal_smulBlock`: every block has a lex-minimal `G`-translate.
 - `GSpace.min_pair_mem_minimal`: if `(a, b) = min (X²_≠ \ Δ)` lies in `ΔB` for a
-  minimal base block `B` with `ΔB ∩ Δ = ∅`, then `a, b ∈ B` and every `x ∈ B \ {a}`
-  satisfies `b ≤ x`.
-- `GSpace.searchBlock_complete`: `searchBlock` finds every `k`-base block `B*`
-  extending `B` above `prev`.
-- `GSpace.searchFamily_complete`: every `k`-difference family `ℱ` on `X` has an
-  isomorphic minimized representative produced by `searchFamily`.
+  minimal base block `B` with `ΔB ∩ Δ = ∅`, then `a < b`, `a, b ∈ B`, and every
+  `x ∈ B \ {a}` satisfies `b ≤ x`.
+- `GSpace.min_pair_forces_lex_lt`: the block covering `(a, b) = min (X²_≠ \ Δ)` is
+  lexicographically smallest among all remaining blocks.
+- `GSpace.exists_hullChain`: every base block `S ⊆ T` extends to `T` via `hullChain`.
+- `GSpace.minimized_diffFamily_hull_chain` (Theorem 4.1): every block `B_i` of a
+  lexicographically ordered, minimized `k`-difference family (`k ≥ 2`) is reached
+  by `hullChain` from `{a_i, b_i}` where `(a_i, b_i) = min (X²_≠ \ ⋃_{j < i} ΔB_j)`.
 -/
 
 namespace GSpace
-
-section MinimalRep
-
-variable (G : Type*) {X : Type*} [Group G] [Finite G] [MulAction G X]
-variable [LinearOrder X] [DecidableEq X]
-
-/-- Every block `B ⊆ X` has a lex-minimal translate `g • B`. -/
-theorem exists_minimal_smulBlock (B : Finset X) :
-    ∃ g : G, IsMinimal G (smulBlock g B) := by
-  have := Fintype.ofFinite G
-  let S : Finset (Finset X) := Finset.univ.image (fun g : G => smulBlock g B)
-  have hS : S.Nonempty := ⟨smulBlock (1 : G) B, Finset.mem_image_of_mem _ (Finset.mem_univ 1)⟩
-  rcases DiffFamily.exists_finsetLexLe_min S hS with ⟨M, hMS, hMmin⟩
-  rcases Finset.mem_image.mp hMS with ⟨g, -, rfl⟩
-  refine ⟨g, fun h => ?_⟩
-  rw [← smulBlock_mul]
-  exact hMmin _ (Finset.mem_image_of_mem _ (Finset.mem_univ (h * g)))
-
-end MinimalRep
 
 section PairLex
 
@@ -183,293 +165,268 @@ theorem min_pair_mem_minimal {Δ : Finset (X × X)} {B : Finset X} {a b : X}
   have hx1 : x ∈ smulBlock (1 : G) B := by simpa using hx
   exact hall_snd 1 x ha1 hx1 hxa
 
+/-- If `(a, b)` is the lex-minimal pair in `X²_≠ \ Δ` with `a < b` and `{a, b} ⊆ B_r`,
+then `B_r <_{lex} B_s` for any other block `B_s` (`|B_s| ≥ 2`) disjoint from `Δ` and `ΔB_r`. -/
+theorem min_pair_forces_lex_lt {Δ : Finset (X × X)} {B_r B_s : Finset X} {a b : X}
+    (hab_min : ∀ u v : X, u ≠ v → (u, v) ∉ Δ → pairLexLe (a, b) (u, v))
+    (hab_lt : a < b)
+    (ha_r : a ∈ B_r) (hb_r : b ∈ B_r)
+    (hcard_r : 2 ≤ B_r.card) (hdisj_r : Disjoint (diffSet G B_r) Δ)
+    (hcard_s : 2 ≤ B_s.card) (hdisj_s : Disjoint (diffSet G B_s) Δ)
+    (hdisj_rs : Disjoint (diffSet G B_r) (diffSet G B_s)) :
+    DiffFamily.finsetLexLt B_r B_s := by
+  have hle_a : ∀ (C : Finset X), 2 ≤ C.card → Disjoint (diffSet G C) Δ →
+      ∀ x ∈ C, a ≤ x := by
+    intro C hcard hdisj x hx
+    have h2 : 1 < C.card := by omega
+    rcases Finset.one_lt_card.mp h2 with ⟨u, hu, v, hv, huv⟩
+    have hex : ∃ y ∈ C, x ≠ y := by
+      by_cases hxu : x = u
+      · exact ⟨v, hv, hxu ▸ huv⟩
+      · exact ⟨u, hu, hxu⟩
+    rcases hex with ⟨y, hy, hxy⟩
+    have hxy_notΔ : (x, y) ∉ Δ := Finset.disjoint_left.mp hdisj
+      ((mem_diffSet G).mpr ⟨1, x, hx, y, hy, hxy, one_smul G x, one_smul G y⟩)
+    rcases hab_min x y hxy hxy_notΔ with hlt | ⟨heq, _⟩
+    · exact le_of_lt hlt
+    · exact le_of_eq heq
+  have hle_b : ∀ (C : Finset X), Disjoint (diffSet G C) Δ →
+      a ∈ C → ∀ x ∈ C, x ≠ a → b ≤ x := by
+    intro C hdisj haC x hx hxa
+    have hax_notΔ : (a, x) ∉ Δ := Finset.disjoint_left.mp hdisj
+      ((mem_diffSet G).mpr ⟨1, a, haC, x, hx, hxa.symm, one_smul G a, one_smul G x⟩)
+    rcases hab_min a x hxa.symm hax_notΔ with hlt | ⟨_, hle⟩
+    · exact absurd hlt (lt_irrefl a)
+    · exact hle
+  by_cases ha_s : a ∈ B_s
+  · have hb_s : b ∉ B_s := by
+      intro hb_s
+      have hd_r : (a, b) ∈ diffSet G B_r :=
+        (mem_diffSet G).mpr ⟨1, a, ha_r, b, hb_r, hab_lt.ne, one_smul G a, one_smul G b⟩
+      have hd_s : (a, b) ∈ diffSet G B_s :=
+        (mem_diffSet G).mpr ⟨1, a, ha_s, b, hb_s, hab_lt.ne, one_smul G a, one_smul G b⟩
+      exact Finset.disjoint_left.mp hdisj_rs hd_r hd_s
+    refine ⟨b, hb_r, hb_s, fun y hy => ?_⟩
+    by_cases hya : y = a
+    · subst hya; exact iff_of_true ha_r ha_s
+    · constructor
+      · intro hyr; exact absurd hy (not_lt_of_ge (hle_b B_r hdisj_r ha_r y hyr hya))
+      · intro hys; exact absurd hy (not_lt_of_ge (hle_b B_s hdisj_s ha_s y hys hya))
+  · refine ⟨a, ha_r, ha_s, fun y hy => ?_⟩
+    constructor
+    · intro hyr; exact absurd hy (not_lt_of_ge (hle_a B_r hcard_r hdisj_r y hyr))
+    · intro hys; exact absurd hy (not_lt_of_ge (hle_a B_s hcard_s hdisj_s y hys))
+
 end MinPairForcing
 
-section SearchCompleteness
+section HullChain
 
 variable (G : Type*) {X : Type*} [Group G] [Fintype G] [MulAction G X]
 variable [Fintype X] [LinearOrder X] [DecidableEq X]
 
-/-- Single-block base-hull backtracking search tracking the last chosen generator `prev`. -/
-def searchBlock (k : ℕ) (Δ : Finset (X × X)) : ℕ → Finset X → X → Finset (Finset X)
-  | 0, B, _ => if B.card = k then {B} else ∅
-  | fuel + 1, B, prev =>
-    if B.card = k then {B}
-    else
-      ((Finset.univ : Finset X).filter (fun x => prev < x ∧ x ∉ B)).biUnion fun x =>
-        let B' := baseHull G (insert x B)
-        if B'.card ≤ k ∧ Disjoint (diffSet G B') Δ ∧ (∀ y ∈ B' \ B, x ≤ y) then
-          searchBlock k Δ fuel B' x
-        else ∅
+/-- One step of the canonical base-hull chain towards `T`:
+adjoin `min (T \ S)` and take the base hull. -/
+def hullChainStep (T S : Finset X) : Finset X :=
+  if h : (T \ S).Nonempty then
+    baseHull G (insert ((T \ S).min' h) S)
+  else S
 
-/-- Single-block completeness: if `B ⊆ B*` where `B*` is a `k`-base block disjoint from
-`Δ`, every remaining element of `B* \ B` is strictly greater than `prev`, and
-`|B* \ B| ≤ fuel`, then `searchBlock` finds `B*`. -/
-theorem searchBlock_complete {k : ℕ} {Δ : Finset (X × X)} {B_target : Finset X}
-    (hB_base : IsBaseBlock G B_target)
-    (hB_card : B_target.card = k)
-    (hdisj : Disjoint (diffSet G B_target) Δ) :
-    ∀ (fuel : ℕ) (B : Finset X) (prev : X),
-      B ⊆ B_target →
-      (B_target \ B).card ≤ fuel →
-      (∀ r ∈ B_target \ B, prev < r) →
-      B_target ∈ searchBlock G k Δ fuel B prev := by
-  intro fuel
-  induction fuel with
+/-- `j`-th term of the canonical base-hull chain starting from `S` towards `T`. -/
+def hullChain (T : Finset X) : ℕ → Finset X → Finset X
+  | 0, S => S
+  | j + 1, S => hullChain T j (hullChainStep G T S)
+
+/-- Every base block `S ⊆ T` extends to `T` via a strictly increasing chain of base blocks
+generated by adjoining `min (T \ B_j)` and taking the base hull. -/
+theorem exists_hullChain {T S : Finset X}
+    (hT : IsBaseBlock G T) (hS : IsBaseBlock G S) (hsub : S ⊆ T) :
+    ∃ m : ℕ,
+      m ≤ (T \ S).card ∧
+      hullChain G T m S = T ∧
+      (∀ j ≤ m, IsBaseBlock G (hullChain G T j S)) ∧
+      (∀ j < m, hullChain G T j S ⊂ hullChain G T (j + 1) S) ∧
+      (∀ j < m, ∃ hne : (T \ hullChain G T j S).Nonempty,
+        hullChain G T (j + 1) S =
+          baseHull G (insert ((T \ hullChain G T j S).min' hne) (hullChain G T j S))) := by
+  suffices ∀ d : ℕ, ∀ S : Finset X, IsBaseBlock G S → S ⊆ T → (T \ S).card ≤ d →
+      ∃ m : ℕ, m ≤ (T \ S).card ∧
+        hullChain G T m S = T ∧
+        (∀ j ≤ m, IsBaseBlock G (hullChain G T j S)) ∧
+        (∀ j < m, hullChain G T j S ⊂ hullChain G T (j + 1) S) ∧
+        (∀ j < m, ∃ hne : (T \ hullChain G T j S).Nonempty,
+          hullChain G T (j + 1) S =
+            baseHull G (insert ((T \ hullChain G T j S).min' hne) (hullChain G T j S))) by
+    exact this (T \ S).card S hS hsub le_rfl
+  intro d
+  induction d with
   | zero =>
-    intro B prev hsub hcard _
-    have hBeq : B = B_target := by
-      have h0 : (B_target \ B).card = 0 := Nat.le_zero.mp hcard
+    intro S hS hsub hcard
+    have hST : S = T := by
+      have h0 : (T \ S).card = 0 := Nat.le_zero.mp hcard
       rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset] at h0
       exact Finset.Subset.antisymm hsub h0
-    subst hBeq
-    simp [searchBlock, hB_card]
-  | succ m ih =>
-    intro B prev hsub hcard hprev
-    by_cases hk : B.card = k
-    · have hBeq : B = B_target :=
-        Finset.eq_of_subset_of_card_le hsub (by rw [hk, hB_card])
-      subst hBeq
-      simp [searchBlock, hk]
-    · have hne : (B_target \ B).Nonempty := by
-        by_contra hempty
-        rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at hempty
-        have hBeq : B = B_target := Finset.Subset.antisymm hsub hempty
-        exact hk (hBeq ▸ hB_card)
-      let x := (B_target \ B).min' hne
-      have hxR : x ∈ B_target \ B := Finset.min'_mem _ hne
-      have hxT : x ∈ B_target := (Finset.mem_sdiff.mp hxR).1
-      have hxNotB : x ∉ B := (Finset.mem_sdiff.mp hxR).2
-      let B' := baseHull G (insert x B)
-      have hB'sub : B' ⊆ B_target :=
-        baseHull_min G (Finset.insert_subset hxT hsub) hB_base
-      have hB'card : B'.card ≤ k := hB_card ▸ Finset.card_le_card hB'sub
-      have hB'disj : Disjoint (diffSet G B') Δ :=
-        Disjoint.mono_left (diffSet_mono G hB'sub) hdisj
-      have hB'min : ∀ y ∈ B' \ B, x ≤ y := by
-        intro y hy
-        rw [Finset.mem_sdiff] at hy
-        exact Finset.min'_le _ y (Finset.mem_sdiff.mpr ⟨hB'sub hy.1, hy.2⟩)
-      have hBsubB' : B ⊆ B' :=
-        (Finset.subset_insert x B).trans (subset_baseHull G (insert x B))
-      have hxB' : x ∈ B' := subset_baseHull G (insert x B) (Finset.mem_insert_self x B)
-      have hssub : B_target \ B' ⊂ B_target \ B := by
+    refine ⟨0, Nat.zero_le _, by simpa [hullChain], ?_, ?_, ?_⟩
+    · intro j hj
+      rw [Nat.le_zero.mp hj]
+      exact hS
+    · intro j hj; exact absurd hj (Nat.not_lt_zero j)
+    · intro j hj; exact absurd hj (Nat.not_lt_zero j)
+  | succ d ih =>
+    intro S hS hsub hcard
+    by_cases hne : (T \ S).Nonempty
+    · let x := (T \ S).min' hne
+      have hxR : x ∈ T \ S := Finset.min'_mem _ hne
+      have hxT : x ∈ T := (Finset.mem_sdiff.mp hxR).1
+      have hxNotS : x ∉ S := (Finset.mem_sdiff.mp hxR).2
+      let S' := baseHull G (insert x S)
+      have hstep : hullChainStep G T S = S' := dite_eq_left hne
+      have hS'_base : IsBaseBlock G S' := isBaseBlock_baseHull G _
+      have hS'_sub : S' ⊆ T := baseHull_min G (Finset.insert_subset hxT hsub) hT
+      have hS_sub_S' : S ⊆ S' := (Finset.subset_insert x S).trans (subset_baseHull G _)
+      have hxS' : x ∈ S' := subset_baseHull G _ (Finset.mem_insert_self x S)
+      have hS_ssub_S' : S ⊂ S' :=
+        Finset.ssubset_iff_subset_ne.mpr ⟨hS_sub_S', fun heq => hxNotS (heq ▸ hxS')⟩
+      have hsdiff_ssub : T \ S' ⊂ T \ S := by
         rw [Finset.ssubset_iff_subset_ne]
         refine ⟨fun y hy => ?_, fun heq => ?_⟩
         · rw [Finset.mem_sdiff] at hy ⊢
-          exact ⟨hy.1, fun hyB => hy.2 (hBsubB' hyB)⟩
-        · have hx' : x ∈ B_target \ B' := heq ▸ hxR
-          exact (Finset.mem_sdiff.mp hx').2 hxB'
-      have hcard' : (B_target \ B').card ≤ m := by
-        have hlt := Finset.card_lt_card hssub
-        omega
-      have hprev' : ∀ r ∈ B_target \ B', x < r := by
-        intro r hr
-        rw [Finset.mem_sdiff] at hr
-        have hrR : r ∈ B_target \ B :=
-          Finset.mem_sdiff.mpr ⟨hr.1, fun hrB => hr.2 (hBsubB' hrB)⟩
-        have hrx : r ≠ x := fun h => hr.2 (h ▸ hxB')
-        exact lt_of_le_of_ne (Finset.min'_le _ r hrR) hrx.symm
-      have hrec : B_target ∈ searchBlock G k Δ m B' x :=
-        ih B' x hB'sub hcard' hprev'
-      simp only [searchBlock, hk, ↓reduceIte, Finset.mem_biUnion, Finset.mem_filter,
-        Finset.mem_univ, true_and]
-      refine ⟨x, ⟨hprev x hxR, hxNotB⟩, ?_⟩
-      have hcond : B'.card ≤ k ∧ Disjoint (diffSet G B') Δ ∧ ∀ y ∈ B' \ B, x ≤ y :=
-        ⟨hB'card, hB'disj, hB'min⟩
-      rw [ite_eq_left hcond]
-      exact hrec
+          exact ⟨hy.1, fun hyS => hy.2 (hS_sub_S' hyS)⟩
+        · exact (Finset.mem_sdiff.mp (heq ▸ hxR)).2 hxS'
+      have hcard' : (T \ S').card < (T \ S).card := Finset.card_lt_card hsdiff_ssub
+      rcases ih S' hS'_base hS'_sub
+        (by omega) with ⟨m', hm'_le, hm'_eq, hm'_base, hm'_inc, hm'_step⟩
+      refine ⟨m' + 1, by omega, ?_, ?_, ?_, ?_⟩
+      · simpa [hullChain, hstep] using hm'_eq
+      · intro j hj
+        cases j with
+        | zero => exact hS
+        | succ j' =>
+          simpa [hullChain, hstep] using hm'_base j' (Nat.le_of_succ_le_succ hj)
+      · intro j hj
+        cases j with
+        | zero => simpa [hullChain, hstep] using hS_ssub_S'
+        | succ j' =>
+          simpa [hullChain, hstep] using hm'_inc j' (Nat.lt_of_succ_lt_succ hj)
+      · intro j hj
+        cases j with
+        | zero => exact ⟨hne, by simp [hullChain, hstep, S', x]⟩
+        | succ j' =>
+          simpa [hullChain, hstep] using hm'_step j' (Nat.lt_of_succ_lt_succ hj)
+    · rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at hne
+      have hST : S = T := Finset.Subset.antisymm hsub hne
+      refine ⟨0, Nat.zero_le _, by simpa [hullChain], ?_, ?_, ?_⟩
+      · intro j hj
+        rw [Nat.le_zero.mp hj]
+        exact hS
+      · intro j hj; exact absurd hj (Nat.not_lt_zero j)
+      · intro j hj; exact absurd hj (Nat.not_lt_zero j)
 
-/-- Multi-block backtracking search for `m` blocks of size `k` covering `X²_≠ \ Δ`. -/
-def searchFamily (k : ℕ) : ℕ → Finset (X × X) → Finset (Finset (Finset X))
-  | 0, Δ => if Δ = (Finset.univ : Finset X).offDiag then {∅} else ∅
-  | m + 1, Δ =>
-    let rem := (Finset.univ : Finset X).offDiag \ Δ
-    if hrem : rem.Nonempty then
-      let ab := minPairLex rem hrem
-      (searchBlock G k Δ k {ab.1, ab.2} ab.2).biUnion fun B =>
-        (searchFamily k m (Δ ∪ diffSet G B)).image (insert B)
-    else ∅
-
-lemma searchFamily_complete_aux {k : ℕ} (hk : 2 ≤ k) :
-    ∀ (m : ℕ) (Δ : Finset (X × X)) (ℱ_rem : Finset (Finset X)),
-      ℱ_rem.card = m →
-      (∀ u v : X, (u, v) ∈ Δ → (v, u) ∈ Δ) →
-      (∀ B ∈ ℱ_rem, IsBaseBlock G B ∧ IsMinimal G B ∧ B.card = k) →
-      (ℱ_rem : Set (Finset X)).Pairwise (fun B₁ B₂ => Disjoint (diffSet G B₁) (diffSet G B₂)) →
-      Disjoint (familyDiffSet G ℱ_rem) Δ →
-      Δ ∪ familyDiffSet G ℱ_rem = (Finset.univ : Finset X).offDiag →
-      ℱ_rem ∈ searchFamily G k m Δ := by
-  intro m
-  induction m with
-  | zero =>
-    intro Δ ℱ_rem hcard _ _ _ _ huniv
-    rw [Finset.card_eq_zero] at hcard
-    subst hcard
-    have hfam : familyDiffSet G (∅ : Finset (Finset X)) = ∅ := by simp [familyDiffSet]
-    rw [hfam, Finset.union_empty] at huniv
-    simp [searchFamily, huniv]
-  | succ m ih =>
-    intro Δ ℱ_rem hcard hsymm hblocks hpair hdisj huniv
-    have hrem_eq : (Finset.univ : Finset X).offDiag \ Δ = familyDiffSet G ℱ_rem := by
-      rw [← huniv]
-      ext p
-      simp only [Finset.mem_sdiff, Finset.mem_union]
-      constructor
-      · rintro ⟨hpΔ | hpfam, hpnot⟩
-        · exact absurd hpΔ hpnot
-        · exact hpfam
-      · intro hpfam
-        exact ⟨Or.inr hpfam, Finset.disjoint_left.mp hdisj hpfam⟩
-    have hrem_ne : ((Finset.univ : Finset X).offDiag \ Δ).Nonempty := by
-      rw [hrem_eq]
-      rcases Finset.card_pos.mp (by omega : 0 < ℱ_rem.card) with ⟨C, hC⟩
-      have hC2 : 1 < C.card := by rw [(hblocks C hC).2.2]; omega
-      rcases Finset.one_lt_card.mp hC2 with ⟨u, hu, v, hv, huv⟩
-      exact ⟨(u, v), Finset.mem_biUnion.mpr
-        ⟨C, hC, (mem_diffSet G).mpr ⟨1, u, hu, v, hv, huv, one_smul G u, one_smul G v⟩⟩⟩
-    set rem := (Finset.univ : Finset X).offDiag \ Δ
-    set ab := minPairLex rem hrem_ne
-    have hab_rem : ab ∈ rem := minPairLex_mem rem hrem_ne
-    have hab_off : ab ∈ (Finset.univ : Finset X).offDiag := (Finset.mem_sdiff.mp hab_rem).1
-    have hab_notΔ : ab ∉ Δ := (Finset.mem_sdiff.mp hab_rem).2
-    have hab_ne : ab.1 ≠ ab.2 := (Finset.mem_offDiag.mp hab_off).2.2
-    have hab_min : ∀ u v : X, u ≠ v → (u, v) ∉ Δ → pairLexLe ab (u, v) := by
-      intro u v huv hnotΔ
-      exact minPairLex_le rem hrem_ne
-        (Finset.mem_sdiff.mpr ⟨Finset.mem_offDiag.mpr ⟨Finset.mem_univ u, Finset.mem_univ v, huv⟩,
-          hnotΔ⟩)
-    have hab_fam : ab ∈ familyDiffSet G ℱ_rem := hrem_eq ▸ hab_rem
-    rw [familyDiffSet, Finset.mem_biUnion] at hab_fam
-    rcases hab_fam with ⟨B, hBmem, hab_diff⟩
-    have hBinfo := hblocks B hBmem
-    have hdisjB : Disjoint (diffSet G B) Δ :=
-      Disjoint.mono_left (Finset.subset_biUnion_of_mem (diffSet G) hBmem) hdisj
-    have ⟨hab_lt, ha_B, hb_B, hB_ge⟩ :=
-      min_pair_mem_minimal G hsymm hab_ne hab_notΔ hab_min (hBinfo.2.2 ▸ hk)
-        hBinfo.2.1 hdisjB hab_diff
-    set B0 := baseHull G {ab.1, ab.2}
-    have hB0sub : ({ab.1, ab.2} : Finset X) ⊆ B := by
-      intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx2
-      · exact ha_B
-      · rw [Finset.mem_singleton.mp hx2]; exact hb_B
-    have hB_in_search : B ∈ searchBlock G k Δ k {ab.1, ab.2} ab.2 := by
-      apply searchBlock_complete G hBinfo.1 hBinfo.2.2 hdisjB k {ab.1, ab.2} ab.2 hB0sub
-      · calc (B \ {ab.1, ab.2}).card ≤ B.card := Finset.card_le_card Finset.sdiff_subset
-          _ = k := hBinfo.2.2
-      · intro r hr
-        rw [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton, not_or] at hr
-        exact lt_of_le_of_ne (hB_ge r hr.1 hr.2.1) (Ne.symm hr.2.2)
-    let ℱ' := ℱ_rem.erase B
-    have hcard' : ℱ'.card = m := by rw [Finset.card_erase_of_mem hBmem, hcard]; omega
-    have hsymm' : ∀ u v : X, (u, v) ∈ Δ ∪ diffSet G B → (v, u) ∈ Δ ∪ diffSet G B := by
-      intro u v huv
-      rcases Finset.mem_union.mp huv with hΔ | hB
-      · exact Finset.mem_union_left _ (hsymm u v hΔ)
-      · apply Finset.mem_union_right
-        rcases (mem_diffSet G).mp hB with ⟨g, x, hx, y, hy, hxy, h1, h2⟩
-        dsimp only at h1 h2
-        exact (mem_diffSet G).mpr ⟨g, y, hy, x, hx, hxy.symm, h2, h1⟩
-    have hblocks' : ∀ C ∈ ℱ', IsBaseBlock G C ∧ IsMinimal G C ∧ C.card = k :=
-      fun C hC => hblocks C (Finset.mem_of_mem_erase hC)
-    have hpair' : (ℱ' : Set (Finset X)).Pairwise
-        (fun B₁ B₂ => Disjoint (diffSet G B₁) (diffSet G B₂)) :=
-      hpair.mono (Finset.coe_subset.mpr (Finset.erase_subset B ℱ_rem))
-    have hdisj' : Disjoint (familyDiffSet G ℱ') (Δ ∪ diffSet G B) := by
-      rw [Finset.disjoint_union_right]
-      refine ⟨Disjoint.mono_left (Finset.biUnion_subset_biUnion_of_subset_left (diffSet G)
-        (Finset.erase_subset B ℱ_rem)) hdisj, ?_⟩
-      rw [familyDiffSet, Finset.disjoint_biUnion_left]
-      intro C hC
-      exact hpair (Finset.mem_of_mem_erase hC) hBmem (Finset.ne_of_mem_erase hC)
-    have huniv' : (Δ ∪ diffSet G B) ∪ familyDiffSet G ℱ' = (Finset.univ : Finset X).offDiag := by
-      rw [Finset.union_assoc]
-      have hfam : diffSet G B ∪ familyDiffSet G ℱ' = familyDiffSet G ℱ_rem := by
-        rw [familyDiffSet, familyDiffSet, ← Finset.biUnion_insert, Finset.insert_erase hBmem]
-      rw [hfam, huniv]
-    have hrec : ℱ' ∈ searchFamily G k m (Δ ∪ diffSet G B) :=
-      ih (Δ ∪ diffSet G B) ℱ' hcard' hsymm' hblocks' hpair' hdisj' huniv'
-    unfold searchFamily
-    rw [dite_eq_left hrem_ne]
-    dsimp only
-    rw [Finset.mem_biUnion]
-    refine ⟨B, hB_in_search, Finset.mem_image.mpr ⟨ℱ', hrec, Finset.insert_erase hBmem⟩⟩
-
-/-- **End-to-End Completeness Theorem**:
-For any `k`-difference family `ℱ` (`2 ≤ k`) on a finite `G`-space `X`,
-`searchFamily G k ℱ.card ∅` produces a minimized difference family `ℱ_found`
-whose associated liner is isomorphic (`Liner.LinerEquiv`) to `toLiner G ℱ`. -/
-theorem searchFamily_complete {k : ℕ} (hk : 2 ≤ k)
-    {ℱ : Finset (Finset X)}
-    (hℱ : IsDiffFamily G ℱ)
-    (hcard : ∀ B ∈ ℱ, B.card = k) :
-    ∃ ℱ_found ∈ searchFamily G k ℱ.card ∅,
-      ∃ (hℱ' : IsDiffFamily G ℱ_found)
-        (hc' : ∀ B ∈ ℱ_found, 2 ≤ B.card),
-        Nonempty (@Liner.LinerEquiv X X
-          (toLiner G ℱ hℱ (fun B hB => hcard B hB ▸ hk))
-          (toLiner G ℱ_found hℱ' hc')) := by
-  classical
-  choose g hgmin using fun (B : Finset X) => exists_minimal_smulBlock G B
-  let shift : Finset X → Finset X := fun B => smulBlock (g B) B
-  let ℱ_found : Finset (Finset X) := ℱ.image shift
-  have hshift_inj : Set.InjOn shift (ℱ : Set (Finset X)) := by
-    intro B₁ hB₁ B₂ hB₂ heq
+/-- **Theorem 4.1**: Let `k ≥ 2` and `B : Fin n → Finset X` be a lexicographically ordered,
+minimized `k`-difference family on a finite `G`-space `X`. Then for every `i : Fin n`,
+letting `(a_i, b_i) = min (X²_≠ \ ⋃_{j < i} ΔB_j)`, we have `a_i < b_i`, `{a_i, b_i} ⊆ B_i`,
+`b_i < x` for all `x ∈ B_i \ {a_i, b_i}`, and `hullChain G (B i) _ {a_i, b_i}` produces a
+strictly increasing chain of base blocks `{a_i, b_i} ⊂ ... ⊂ B_i` of length `m_i ≤ k - 2`. -/
+theorem minimized_diffFamily_hull_chain {n k : ℕ} (hk : 2 ≤ k)
+    (B : Fin n → Finset X)
+    (hB_base : ∀ i : Fin n, IsBaseBlock G (B i))
+    (hB_min : ∀ i : Fin n, IsMinimal G (B i))
+    (hB_card : ∀ i : Fin n, (B i).card = k)
+    (hB_pair : Pairwise (fun i j => Disjoint (diffSet G (B i)) (diffSet G (B j))))
+    (hB_cover : (Finset.univ : Finset (Fin n)).biUnion (fun i => diffSet G (B i)) =
+      (Finset.univ : Finset X).offDiag)
+    (hB_lex : ∀ i j : Fin n, i < j → DiffFamily.finsetLexLt (B i) (B j))
+    (i : Fin n) :
+    let Δ_prev := (Finset.univ.filter (fun j : Fin n => j < i)).biUnion (fun j => diffSet G (B j))
+    ∃ hrem : ((Finset.univ : Finset X).offDiag \ Δ_prev).Nonempty,
+      let ab := minPairLex ((Finset.univ : Finset X).offDiag \ Δ_prev) hrem
+      ab.1 < ab.2 ∧
+      (∀ x ∈ B i \ {ab.1, ab.2}, ab.2 < x) ∧
+      ∃ m : ℕ,
+        m ≤ k - 2 ∧
+        hullChain G (B i) m {ab.1, ab.2} = B i ∧
+        (∀ j ≤ m, IsBaseBlock G (hullChain G (B i) j {ab.1, ab.2})) ∧
+        (∀ j < m, hullChain G (B i) j {ab.1, ab.2} ⊂ hullChain G (B i) (j + 1) {ab.1, ab.2}) ∧
+        (∀ j < m, ∃ hne : (B i \ hullChain G (B i) j {ab.1, ab.2}).Nonempty,
+          hullChain G (B i) (j + 1) {ab.1, ab.2} =
+            baseHull G (insert ((B i \ hullChain G (B i) j {ab.1, ab.2}).min' hne)
+              (hullChain G (B i) j {ab.1, ab.2}))) := by
+  intro Δ_prev
+  have hdisj_of_ge : ∀ r : Fin n, i ≤ r → Disjoint (diffSet G (B r)) Δ_prev := by
+    intro r hir
+    rw [Finset.disjoint_biUnion_right]
+    intro j hj
+    have hji : j < i := (Finset.mem_filter.mp hj).2
+    exact hB_pair (ne_of_gt (lt_of_lt_of_le hji hir))
+  have hrem_ne : ((Finset.univ : Finset X).offDiag \ Δ_prev).Nonempty := by
+    have h2 : 1 < (B i).card := by rw [hB_card i]; omega
+    rcases Finset.one_lt_card.mp h2 with ⟨u, hu, v, hv, huv⟩
+    have huv_diff : (u, v) ∈ diffSet G (B i) :=
+      (mem_diffSet G).mpr ⟨1, u, hu, v, hv, huv, one_smul G u, one_smul G v⟩
+    refine ⟨(u, v), Finset.mem_sdiff.mpr
+      ⟨?_, Finset.disjoint_left.mp (hdisj_of_ge i le_rfl) huv_diff⟩⟩
+    exact Finset.mem_offDiag.mpr ⟨Finset.mem_univ u, Finset.mem_univ v, huv⟩
+  refine ⟨hrem_ne, ?_⟩
+  set rem := (Finset.univ : Finset X).offDiag \ Δ_prev
+  set ab := minPairLex rem hrem_ne
+  have hab_rem : ab ∈ rem := minPairLex_mem rem hrem_ne
+  have hab_off : ab ∈ (Finset.univ : Finset X).offDiag := (Finset.mem_sdiff.mp hab_rem).1
+  have hab_notΔ : ab ∉ Δ_prev := (Finset.mem_sdiff.mp hab_rem).2
+  have hab_ne : ab.1 ≠ ab.2 := (Finset.mem_offDiag.mp hab_off).2.2
+  have hab_min : ∀ u v : X, u ≠ v → (u, v) ∉ Δ_prev → pairLexLe ab (u, v) := by
+    intro u v huv hnotΔ
+    exact minPairLex_le rem hrem_ne
+      (Finset.mem_sdiff.mpr ⟨Finset.mem_offDiag.mpr ⟨Finset.mem_univ u, Finset.mem_univ v, huv⟩,
+        hnotΔ⟩)
+  have hsymm : ∀ u v : X, (u, v) ∈ Δ_prev → (v, u) ∈ Δ_prev := by
+    intro u v huv
+    rw [Finset.mem_biUnion] at huv ⊢
+    rcases huv with ⟨j, hj, hdiff⟩
+    rcases (mem_diffSet G).mp hdiff with ⟨g, x, hx, y, hy, hxy, h1, h2⟩
+    dsimp only at h1 h2
+    exact ⟨j, hj, (mem_diffSet G).mpr ⟨g, y, hy, x, hx, hxy.symm, h2, h1⟩⟩
+  have hab_cov : ab ∈ (Finset.univ : Finset (Fin n)).biUnion (fun r => diffSet G (B r)) :=
+    hB_cover.symm ▸ hab_off
+  rcases Finset.mem_biUnion.mp hab_cov with ⟨r, -, hab_diff⟩
+  have hir : i ≤ r := by
+    by_contra hlt
+    push Not at hlt
+    exact hab_notΔ (Finset.mem_biUnion.mpr
+      ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hlt⟩, hab_diff⟩)
+  have ⟨hab_lt, ha_r, hb_r, hB_ge⟩ :=
+    min_pair_mem_minimal G hsymm hab_ne hab_notΔ hab_min (hB_card r ▸ hk)
+      (hB_min r) (hdisj_of_ge r hir) hab_diff
+  have hri : r = i := by
     by_contra hne
-    have hdisj12 : Disjoint (diffSet G B₁) (diffSet G B₂) := hℱ.1.2 hB₁ hB₂ hne
-    have hdiff_eq : diffSet G B₁ = diffSet G B₂ := by
-      rw [← diffSet_smulBlock (g B₁) B₁, ← diffSet_smulBlock (g B₂) B₂]
-      exact congrArg (diffSet G) heq
-    have h2 : 1 < B₁.card := by rw [hcard B₁ hB₁]; omega
-    rcases Finset.one_lt_card.mp h2 with ⟨a, ha, b, hb, hab⟩
-    have hmem : (a, b) ∈ diffSet G B₁ :=
-      (mem_diffSet G).mpr ⟨1, a, ha, b, hb, hab, one_smul G a, one_smul G b⟩
-    exact Finset.disjoint_left.mp hdisj12 hmem (hdiff_eq ▸ hmem)
-  have hcard_found : ℱ_found.card = ℱ.card := Finset.card_image_of_injOn hshift_inj
-  have hblocks_found : ∀ B' ∈ ℱ_found, IsBaseBlock G B' ∧ IsMinimal G B' ∧ B'.card = k := by
-    intro B' hB'
-    rcases Finset.mem_image.mp hB' with ⟨B, hB, rfl⟩
-    exact ⟨(hℱ.1.1 B hB).map_smul (g B), hgmin B, by rw [card_smulBlock, hcard B hB]⟩
-  have hpair_found : (ℱ_found : Set (Finset X)).Pairwise
-      (fun B₁ B₂ => Disjoint (diffSet G B₁) (diffSet G B₂)) := by
-    intro B₁' hB₁' B₂' hB₂' hne
-    rw [Finset.mem_coe, Finset.mem_image] at hB₁' hB₂'
-    rcases hB₁' with ⟨B₁, hB₁, rfl⟩
-    rcases hB₂' with ⟨B₂, hB₂, rfl⟩
-    have hBne : B₁ ≠ B₂ := fun h => hne (by subst h; rfl)
-    rw [diffSet_smulBlock, diffSet_smulBlock]
-    exact hℱ.1.2 hB₁ hB₂ hBne
-  have hfam_found : familyDiffSet G ℱ_found = (Finset.univ : Finset X).offDiag := by
-    rw [← hℱ.2]
-    ext p
-    simp only [familyDiffSet, ℱ_found, Finset.mem_biUnion, Finset.mem_image]
-    constructor
-    · rintro ⟨_, ⟨B, hB, rfl⟩, hp⟩
-      exact ⟨B, hB, by rwa [diffSet_smulBlock] at hp⟩
-    · rintro ⟨B, hB, hp⟩
-      exact ⟨shift B, ⟨B, hB, rfl⟩, by rwa [diffSet_smulBlock]⟩
-  have hmem_search : ℱ_found ∈ searchFamily G k ℱ.card ∅ :=
-    searchFamily_complete_aux G hk ℱ.card ∅ ℱ_found hcard_found
-      (fun _ _ h => absurd h (Finset.notMem_empty _))
-      hblocks_found hpair_found (Finset.disjoint_empty_right _)
-      (by rw [Finset.empty_union, hfam_found])
-  have hℱ' : IsDiffFamily G ℱ_found :=
-    ⟨⟨fun B hB => (hblocks_found B hB).1, hpair_found⟩, hfam_found⟩
-  have hc' : ∀ B ∈ ℱ_found, 2 ≤ B.card := fun B hB => (hblocks_found B hB).2.2 ▸ hk
-  have hline : lineFamily G ℱ = lineFamily G ℱ_found := by
-    ext S
-    simp only [lineFamily, blockOrbit, Set.mem_iUnion, Set.mem_ofPred_eq,
-      ℱ_found, Finset.mem_image]
-    constructor
-    · rintro ⟨B, hB, h, rfl⟩
-      exact ⟨shift B, ⟨B, hB, rfl⟩, h * (g B)⁻¹, by
-        rw [← smulBlock_mul, inv_mul_cancel_right]⟩
-    · rintro ⟨_, ⟨B, hB, rfl⟩, h, rfl⟩
-      exact ⟨B, hB, h * g B, by rw [smulBlock_mul]⟩
-  exact ⟨ℱ_found, hmem_search, hℱ', hc',
-    ⟨toLinerEquivOfLineFamilyEq hℱ (fun B hB => hcard B hB ▸ hk) hℱ' hc' hline⟩⟩
+    have hir_lt : i < r := lt_of_le_of_ne hir (Ne.symm hne)
+    exact DiffFamily.finsetLexLt_asymm (hB_lex i r hir_lt)
+      (min_pair_forces_lex_lt G hab_min hab_lt ha_r hb_r
+        (hB_card r ▸ hk) (hdisj_of_ge r hir)
+        (hB_card i ▸ hk) (hdisj_of_ge i le_rfl) (hB_pair hne))
+  subst hri
+  have hB0_sub : ({ab.1, ab.2} : Finset X) ⊆ B r := by
+    intro x hx
+    rcases Finset.mem_insert.mp hx with rfl | hx2
+    · exact ha_r
+    · rw [Finset.mem_singleton.mp hx2]; exact hb_r
+  have hB0_base : IsBaseBlock G ({ab.1, ab.2} : Finset X) :=
+    isBaseBlock_of_card_le_two G (by
+      have := Finset.card_insert_le ab.1 ({ab.2} : Finset X)
+      simp only [Finset.card_singleton] at this
+      omega)
+  have hgt_b : ∀ x ∈ B r \ {ab.1, ab.2}, ab.2 < x := by
+    intro x hx
+    rw [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+    exact lt_of_le_of_ne (hB_ge x hx.1 hx.2.1) (Ne.symm hx.2.2)
+  have hcard_sdiff : (B r \ {ab.1, ab.2}).card = k - 2 := by
+    have hadd : (B r \ {ab.1, ab.2}).card + ({ab.1, ab.2} : Finset X).card = (B r).card := by
+      rw [← Finset.card_union_of_disjoint Finset.sdiff_disjoint,
+        Finset.sdiff_union_of_subset hB0_sub]
+    rw [Finset.card_pair hab_lt.ne, hB_card r] at hadd
+    omega
+  rcases exists_hullChain G (hB_base r) hB0_base hB0_sub with
+    ⟨m, hm_le, hm_eq, hm_base, hm_inc, hm_step⟩
+  exact ⟨hab_lt, hgt_b, m, hcard_sdiff ▸ hm_le, hm_eq, hm_base, hm_inc, hm_step⟩
 
-end SearchCompleteness
+end HullChain
 
 end GSpace
