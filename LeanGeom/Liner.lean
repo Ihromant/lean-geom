@@ -21,6 +21,8 @@ import LeanGeom.Liner.Pappian
 import LeanGeom.Liner.Gallucci
 import LeanGeom.Liner.CentralProjections
 import LeanGeom.Liner.Proscalars
+import LeanGeom.Liner.ProjectiveAutomorphisms
+import LeanGeom.Liner.BruckRyser
 
 
 /-!
