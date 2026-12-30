@@ -24,6 +24,7 @@ import LeanGeom.Liner.Proscalars
 import LeanGeom.Liner.ProjectiveAutomorphisms
 import LeanGeom.Liner.BruckRyser
 import LeanGeom.Liner.Ternar
+import LeanGeom.Liner.Loops
 
 
 /-!
