@@ -5,19 +5,31 @@ import LeanGeom.Liner.Ternar.Transfinite
 import LeanGeom.Liner.Ternar.InfinitePlanar
 import LeanGeom.Liner.Ternar.InfiniteLoops
 import LeanGeom.Liner.Ternar.PermGroup
+import LeanGeom.Liner.Ternar.Subternar
+import LeanGeom.Liner.Ternar.Characteristic
+import LeanGeom.Liner.Ternar.TriangleChar
+import LeanGeom.Liner.Ternar.CharRange
 
 /-!
-# Based Affine Planes and Their Ternars (Chapter 27) — Topic Barrel
+# Based Affine Planes, Ternars, and Their Characteristics (Chapters 27–28) — Topic Barrel
 
-Re-exports all Chapter 27 submodules (`§27.1–27.8`). All declarations live in `namespace Liner`
-(with universe `u`).
+Re-exports all Chapter 27 (`§27.1–27.8`) and Chapter 28 (`§28.1–28.5`) submodules.
+All declarations live in `namespace Liner` (with universe `u`).
 
 > **EXTERNAL / UNFORMALIZED DEPENDENCY NOTICE**:
-> The converse direction `(4) → (1)` of Theorem 27.8.2 (that `Alt(Δ) ≰ Sym(Δ, T)` implies
-> `IsThalesian X` for finite affine planes of order `∉ {3, 4, 24}`) depends on the
-> unformalized `[EXT]` Theorem 20.8.1 (Grundhöfer, 2015, via CFSG) in
-> `LeanGeom.Liner.LineAffGroups`. Equivalences `(1) ↔ (2) ↔ (3)` and `(1) → (4)` (for all
-> finite orders `∉ {3, 4}`) are proved unconditionally.
+> - Chapter 27: The converse direction `(4) → (1)` of Theorem 27.8.2 (that `Alt(Δ) ≰ Sym(Δ, T)`
+>   implies `IsThalesian X` for finite affine planes of order `∉ {3, 4, 24}`) depends on the
+>   unformalized `[EXT]` Theorem 20.8.1 (Grundhöfer, 2015, via CFSG) in
+>   `LeanGeom.Liner.LineAffGroups`. Equivalences `(1) ↔ (2) ↔ (3)` and `(1) → (4)` (for all
+>   finite orders `∉ {3, 4}`) are proved unconditionally.
+> - Chapter 28: Proposition 28.3.3 (1) (`p ≤ 10 → p ∈ {2, 3, 5, 7, 9}`) and Corollary 28.5.3
+>   depend on external/future-chapter results (Lam–Thiel–Swiercz, Corollary 38.6.2,
+>   Remark 28.5.11), and Proposition 28.5.4 depends on `IsInvertibleAdd` (a later chapter), so
+>   they are omitted.
+> - **BOOK CORRECTION (Theorem 28.4.10):**
+>   `IsPlayfairTriangle.minSubplane_subset_of_isPlayfair_isClosed`
+>   requires the Playfair subliner `Q` to be *closed* (`IsClosed Q`); see
+>   `LeanGeom/Examples/Theorem_28_4_10_Counterexample.lean`.
 
 ---
 
@@ -631,4 +643,243 @@ Re-exports all Chapter 27 submodules (`§27.1–27.8`). All declarations live in
   `[Fintype (B.diag hAP)] [DecidableEq (B.diag hAP)] (hTh : IsThalesian X)`
   `(hne3 : Fintype.card (B.diag hAP) ≠ 3) (hne4 : Fintype.card (B.diag hAP) ≠ 4) :`
   `¬ alternatingGroup (B.diag hAP) ≤ (B.toTernar hAP).symGroup` (Thm 27.8.2 (1) → (4))
+
+---
+
+## 8. `LeanGeom.Liner.Ternar.Subternar` (§28.1–28.2)
+
+### Auxiliary operations (§28.1, Rem 27.2.3)
+- `noncomputable def Ternar.T2 {R : Type u} (M : Ternar R) (x a y : R) : R`
+  (unique `b` with `M.T x a b = y`)
+- `lemma Ternar.T_T2 {R : Type u} (M : Ternar R) (x a y : R) : M.T x a (M.T2 x a y) = y`
+- `lemma Ternar.T2_unique {R : Type u} (M : Ternar R) {x a y b : R} (h : M.T x a b = y) :`
+  `b = M.T2 x a y`
+- `noncomputable def Ternar.T3 {R : Type u} (M : Ternar R) (a b c d : R) (hac : a ≠ c) : R`
+  (unique `x` with `M.T x a b = M.T x c d`)
+- `lemma Ternar.T_T3 {R : Type u} (M : Ternar R) (a b c d : R) (hac : a ≠ c) :`
+  `M.T (M.T3 a b c d hac) a b = M.T (M.T3 a b c d hac) c d`
+- `lemma Ternar.T3_unique {R : Type u} (M : Ternar R) {a b c d x : R} (hac : a ≠ c)`
+  `(h : M.T x a b = M.T x c d) : x = M.T3 a b c d hac`
+- `noncomputable def Ternar.T4' {R : Type u} (M : Ternar R) (x y x' y' : R) (hxx' : x ≠ x') : R`
+  (unique `a` with `M.T x a b = y ∧ M.T x' a b = y'`)
+- `noncomputable def Ternar.T4'' {R : Type u} (M : Ternar R) (x y x' y' : R) (hxx' : x ≠ x') : R`
+  (unique `b` with `M.T x a b = y ∧ M.T x' a b = y'`)
+- `lemma Ternar.T_T4_left {R : Type u} (M : Ternar R) (x y x' y' : R) (hxx' : x ≠ x') :`
+  `M.T x (M.T4' x y x' y' hxx') (M.T4'' x y x' y' hxx') = y`
+- `lemma Ternar.T_T4_right {R : Type u} (M : Ternar R) (x y x' y' : R) (hxx' : x ≠ x') :`
+  `M.T x' (M.T4' x y x' y' hxx') (M.T4'' x y x' y' hxx') = y'`
+- `lemma Ternar.T4_unique {R : Type u} (M : Ternar R) {x y x' y' a b : R} (hxx' : x ≠ x')`
+  `(h₁ : M.T x a b = y) (h₂ : M.T x' a b = y') :`
+  `a = M.T4' x y x' y' hxx' ∧ b = M.T4'' x y x' y' hxx'`
+
+### Subternars (§28.1)
+- `def Ternar.IsSubternar {R : Type u} (M : Ternar R) (S : Set R) : Prop :=`
+  `∃ M' : Ternar S, ∀ x a b : S, (M'.T x a b).1 = M.T x.1 a.1 b.1` (Def 28.1.1)
+- `noncomputable def Ternar.IsSubternar.toTernar {R : Type u} {M : Ternar R} {S : Set R}`
+  `(hS : M.IsSubternar S) : Ternar S`
+- `lemma Ternar.IsSubternar.toTernar_T {R : Type u} {M : Ternar R} {S : Set R}`
+  `(hS : M.IsSubternar S) (x a b : S) : (hS.toTernar.T x a b).1 = M.T x.1 a.1 b.1`
+- `theorem Ternar.isSubternar_iff {R : Type u} (M : Ternar R) (S : Set R) :`
+  `M.IsSubternar S ↔`
+  `M.zero ∈ S ∧ M.one ∈ S ∧`
+  `(∀ x ∈ S, ∀ a ∈ S, ∀ b ∈ S, M.T x a b ∈ S) ∧`
+  `(∀ x ∈ S, ∀ a ∈ S, ∀ y ∈ S, M.T2 x a y ∈ S) ∧`
+  `(∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, ∀ d ∈ S, ∀ hac : a ≠ c, M.T3 a b c d hac ∈ S) ∧`
+  `(∀ x ∈ S, ∀ y ∈ S, ∀ x' ∈ S, ∀ y' ∈ S, ∀ hxx' : x ≠ x',`
+    `M.T4' x y x' y' hxx' ∈ S ∧ M.T4'' x y x' y' hxx' ∈ S)` (Prop 28.1.2)
+- `lemma Ternar.IsSubternar.zero_mem {R : Type u} {M : Ternar R} {S : Set R}`
+  `(hS : M.IsSubternar S) : M.zero ∈ S`
+- `lemma Ternar.IsSubternar.one_mem {R : Type u} {M : Ternar R} {S : Set R}`
+  `(hS : M.IsSubternar S) : M.one ∈ S`
+- `lemma Ternar.IsSubternar.T_mem {R : Type u} {M : Ternar R} {S : Set R}`
+  `(hS : M.IsSubternar S) {x a b : R} (hx : x ∈ S) (ha : a ∈ S) (hb : b ∈ S) : M.T x a b ∈ S`
+- `lemma Ternar.IsSubternar.toTernar_zero {R : Type u} {M : Ternar R} {S : Set R}`
+  `(hS : M.IsSubternar S) : hS.toTernar.zero.1 = M.zero`
+- `lemma Ternar.IsSubternar.toTernar_one {R : Type u} {M : Ternar R} {S : Set R}`
+  `(hS : M.IsSubternar S) : hS.toTernar.one.1 = M.one`
+- `theorem Ternar.isSubternar_iff_of_finite {R : Type u} (M : Ternar R) {S : Set R}`
+  `(hfin : S.Finite) :`
+  `M.IsSubternar S ↔ ¬ S ⊆ {M.zero} ∧ ∀ x ∈ S, ∀ a ∈ S, ∀ b ∈ S, M.T x a b ∈ S` (Thm 28.1.3)
+- `theorem Ternar.isSubternar_pair_zero_one_iff {R : Type u} (M : Ternar R) :`
+  `M.IsSubternar ({M.zero, M.one} : Set R) ↔ M.plus M.one M.one = M.zero` (Cor 28.1.4)
+
+### Minimal ternars (§28.2)
+- `theorem Ternar.isSubternar_sInter {R : Type u} (M : Ternar R) {𝒮 : Set (Set R)}`
+  `(h𝒮 : ∀ S ∈ 𝒮, M.IsSubternar S) : M.IsSubternar (⋂₀ 𝒮)` (Cor 28.2.1)
+- `def Ternar.IsMinimal {R : Type u} (M : Ternar R) : Prop :=`
+  `∀ S : Set R, M.IsSubternar S → S = Set.univ` (Def 28.2.2)
+- `lemma Ternar.isSubternar_univ {R : Type u} (M : Ternar R) : M.IsSubternar (Set.univ : Set R)`
+- `def Ternar.minSubternar {R : Type u} (M : Ternar R) : Set R :=`
+  `⋂₀ {S : Set R | M.IsSubternar S}` (Thm 28.2.3)
+- `theorem Ternar.isSubternar_minSubternar {R : Type u} (M : Ternar R) :`
+  `M.IsSubternar M.minSubternar`
+- `lemma Ternar.minSubternar_subset {R : Type u} (M : Ternar R) {S : Set R}`
+  `(hS : M.IsSubternar S) : M.minSubternar ⊆ S`
+- `theorem Ternar.isMinimal_minSubternar {R : Type u} (M : Ternar R) :`
+  `M.isSubternar_minSubternar.toTernar.IsMinimal`
+- `noncomputable def Ternar.subternarIter {R : Type u} (M : Ternar R) : ℕ → Set R`
+  (recursive sequence `(S_n)` starting at `{M.zero, M.one}`, Thm 28.2.3)
+- `lemma Ternar.zero_one_mem_subternarIter {R : Type u} (M : Ternar R) (n : ℕ) :`
+  `M.zero ∈ M.subternarIter n ∧ M.one ∈ M.subternarIter n`
+- `lemma Ternar.subternarIter_subset_succ {R : Type u} (M : Ternar R) (n : ℕ) :`
+  `M.subternarIter n ⊆ M.subternarIter (n + 1)`
+- `lemma Ternar.subternarIter_mono {R : Type u} (M : Ternar R) {m n : ℕ} (h : m ≤ n) :`
+  `M.subternarIter m ⊆ M.subternarIter n`
+- `theorem Ternar.minSubternar_eq_iUnion_subternarIter {R : Type u} (M : Ternar R) :`
+  `M.minSubternar = ⋃ n : ℕ, M.subternarIter n` (Thm 28.2.3)
+- `def Ternar.finiteIter {R : Type u} (M : Ternar R) : ℕ → Set R`
+  (recursive sequence `(F_n)` starting at `{M.zero, M.one}` under `M.T`, Thm 28.2.3)
+- `lemma Ternar.zero_one_mem_finiteIter {R : Type u} (M : Ternar R) (n : ℕ) :`
+  `M.zero ∈ M.finiteIter n ∧ M.one ∈ M.finiteIter n`
+- `lemma Ternar.finiteIter_subset_succ {R : Type u} (M : Ternar R) (n : ℕ) :`
+  `M.finiteIter n ⊆ M.finiteIter (n + 1)`
+- `lemma Ternar.finiteIter_mono {R : Type u} (M : Ternar R) {m n : ℕ} (h : m ≤ n) :`
+  `M.finiteIter m ⊆ M.finiteIter n`
+- `theorem Ternar.minSubternar_eq_iUnion_finiteIter {R : Type u} (M : Ternar R) [Finite R] :`
+  `M.minSubternar = ⋃ n : ℕ, M.finiteIter n` (Thm 28.2.3)
+- `lemma Ternar.isSubternar_fixedPoints {R : Type u} (M : Ternar R) (A : TernarEquiv M M) :`
+  `M.IsSubternar {x : R | A x = x}`
+- `theorem Ternar.IsMinimal.aut_eq_id {R : Type u} {M : Ternar R} (hmin : M.IsMinimal)`
+  `(A : TernarEquiv M M) (x : R) : A x = x` (Thm 28.2.4)
+- `theorem Ternar.IsMinimal.subsingleton_equiv {R R' : Type u} {M : Ternar R} {M' : Ternar R'}`
+  `(hmin : M.IsMinimal) : Subsingleton (TernarEquiv M M')` (Rem 28.2.5)
+
+---
+
+## 9. `LeanGeom.Liner.Ternar.Characteristic` (§28.1, §28.3)
+
+- `theorem Ternar.IsSubternar.card_sq_eq_or_le {R : Type u} {M : Ternar R} {S : Set R}`
+  `(hS : M.IsSubternar S) (hlt : #S < #R) : #S ^ 2 = #R ∨ #S ^ 2 + #S ≤ #R` (Prop 28.1.6)
+- `def Ternar.char {R : Type u} (M : Ternar R) : Cardinal.{u} := #M.minSubternar` (Def 28.3.1)
+- `theorem Ternar.isMinimal_iff_char_eq_mk {R : Type u} (M : Ternar R) [Finite R] :`
+  `M.IsMinimal ↔ M.char = #R` (Rem 28.3.2)
+- `theorem Ternar.char_eq_or_sq_eq_or_le {R : Type u} (M : Ternar R) :`
+  `M.char = #R ∨ M.char ^ 2 = #R ∨ M.char ^ 2 + M.char ≤ #R` (Prop 28.3.3 (2))
+
+---
+
+## 10. `LeanGeom.Liner.Ternar.TriangleChar` (§28.4)
+
+- `def IsPlayfairTriangle {X : Type u} [Liner X] (u o w : X) : Prop :=`
+  `IsTriangle u o w ∧ IsAffinePlane (flatHull ({u, o, w} : Set X))` (Def 28.4.1)
+- `lemma IsPlayfairTriangle.isTriangle {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : IsTriangle u o w`
+- `lemma IsPlayfairTriangle.isAffinePlane {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : IsAffinePlane (flatHull ({u, o, w} : Set X))`
+- `theorem IsPlayfairTriangle.isLong_three {X : Type u} [Liner X] (hAff : IsAffine X)`
+  `{u o w : X} (h : IsPlayfairTriangle u o w) : IsLong X 3` (Rem 28.4.2)
+- `lemma isPlayfairTriangle_of_isPlayfair {X : Type u} [Liner X] (hPf : IsPlayfair X)`
+  `{u o w : X} (ht : IsTriangle u o w) : IsPlayfairTriangle u o w`
+- `theorem isPlayfairTriangle_of_isLong_four_isAffine {X : Type u} [Liner X]`
+  `(h4 : IsLong X 4) (hAff : IsAffine X) {u o w : X} (ht : IsTriangle u o w) :`
+  `IsPlayfairTriangle u o w` (Prop 28.4.3)
+- `def IsPlayfairTriangle.toAffineBase {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : AffineBase (flatHull ({u, o, w} : Set X))`
+- `noncomputable def IsPlayfairTriangle.toTernar {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) := h.toAffineBase.toTernar h.isAffinePlane` (Def 28.4.5)
+- `noncomputable def affineLineOrder (X : Type u) [Liner X] (hAff : IsAffine X) : Cardinal.{u}`
+  (`Classical.choose (isKBalanced_two_of_isAffine hAff)`)
+- `lemma isKBalancedWith_two_affineLineOrder {X : Type u} [Liner X] (hAff : IsAffine X) :`
+  `IsKBalancedWith X 2 (affineLineOrder X hAff)`
+- `lemma IsPlayfairTriangle.mk_diag_eq_affineLineOrder {X : Type u} [Liner X]`
+  `(hAff : IsAffine X) {u o w : X} (h : IsPlayfairTriangle u o w) :`
+  `#(h.toAffineBase.diag h.isAffinePlane) = affineLineOrder X hAff`
+- `noncomputable def triangleChar {X : Type u} [Liner X] (hAff : IsAffine X)`
+  `(u o w : X) (_ht : IsTriangle u o w) : Cardinal.{u} :=`
+  `if h : IsPlayfairTriangle u o w then h.toTernar.char else affineLineOrder X hAff` (Def 28.4.6)
+- `lemma triangleChar_of_isPlayfairTriangle {X : Type u} [Liner X] (hAff : IsAffine X)`
+  `{u o w : X} (h : IsPlayfairTriangle u o w) :`
+  `triangleChar hAff u o w h.isTriangle = h.toTernar.char`
+- `def IsMinimalTriangle {X : Type u} [Liner X] (_hAff : IsAffine X)`
+  `(u o w : X) (_ht : IsTriangle u o w) : Prop :=`
+  `∀ h : IsPlayfairTriangle u o w, h.toTernar.IsMinimal` (Def 28.4.6)
+- `theorem isMinimalTriangle_iff_triangleChar_eq_order {X : Type u} [Liner X] [Finite X]`
+  `(hAff : IsAffine X) {u o w : X} (ht : IsTriangle u o w) :`
+  `IsMinimalTriangle hAff u o w ht ↔ triangleChar hAff u o w ht = affineLineOrder X hAff`
+  (Rem 28.4.7)
+- `def IsBooleanTriangle {X : Type u} [Liner X] (u o w : X) : Prop :=`
+  `∃ e : X, IsBooleanParallelogram u o w e` (Def 28.4.8)
+- `theorem isBooleanTriangle_iff_triangleChar_eq_two {X : Type u} [Liner X]`
+  `(hPf : IsPlayfair X) {u o w : X} (ht : IsTriangle u o w) :`
+  `IsBooleanTriangle u o w ↔ triangleChar (isAffine_of_isKParallel_one`
+    `(isPlayfair_iff_isKParallel_one.mp hPf)) u o w ht = 2` (Prop 28.4.9)
+- `noncomputable def IsPlayfairTriangle.minSubplane {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : Set X :=`
+  `{x | ∃ hx : x ∈ flatHull ({u, o, w} : Set X),`
+    `(h.toAffineBase.coordX h.isAffinePlane ⟨x, hx⟩) ∈ h.toTernar.minSubternar ∧`
+    `(h.toAffineBase.coordY h.isAffinePlane ⟨x, hx⟩) ∈ h.toTernar.minSubternar}` (Thm 28.4.10)
+- `lemma IsPlayfairTriangle.u_mem_minSubplane {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : u ∈ h.minSubplane`
+- `lemma IsPlayfairTriangle.o_mem_minSubplane {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : o ∈ h.minSubplane`
+- `lemma IsPlayfairTriangle.w_mem_minSubplane {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : w ∈ h.minSubplane`
+- `lemma IsPlayfairTriangle.diunit_mem_minSubplane {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : (h.toAffineBase.diunit h.isAffinePlane).1 ∈ h.minSubplane`
+- `noncomputable def IsPlayfairTriangle.minSubplaneEquiv {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) :`
+  `LinerEquiv h.minSubplane (TernarPlane h.toTernar.isSubternar_minSubternar.toTernar)`
+- `theorem IsPlayfairTriangle.minSubplane_isAffinePlane {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) (hgt2 : (2 : Cardinal.{u}) < h.toTernar.char) :`
+  `IsAffinePlane h.minSubplane` (Thm 28.4.10)
+- `theorem IsPlayfairTriangle.minSubplane_isClosed {X : Type u} [Liner X] {u o w : X}`
+  `(h : IsPlayfairTriangle u o w) : IsClosed h.minSubplane`
+- `theorem IsPlayfairTriangle.minSubplane_subset_of_isPlayfair_isClosed {X : Type u} [Liner X]`
+  `{u o w : X} (h : IsPlayfairTriangle u o w) {Q : Set X} (hQ : IsPlayfair Q)`
+  `(hQ_closed : IsClosed Q) (huQ : u ∈ Q) (hoQ : o ∈ Q) (hwQ : w ∈ Q) :`
+  `h.minSubplane ⊆ Q` (Thm 28.4.10, corrected with `IsClosed Q`)
+
+---
+
+## 11. `LeanGeom.Liner.Ternar.CharRange` (§28.5)
+
+- `def charRange {X : Type u} [Liner X] (hAff : IsAffine X) : Set Cardinal.{u} :=`
+  `{p | ∃ u o w : X, ∃ ht : IsTriangle u o w, triangleChar hAff u o w ht = p}` (Def 28.5.1)
+- `noncomputable def charLevel {X : Type u} [Liner X] (hAff : IsAffine X)`
+  `(p : Cardinal.{u}) : Cardinal.{u} :=`
+  `#{t : X × X × X | ∃ ht : IsTriangle t.1 t.2.1 t.2.2,`
+    `triangleChar hAff t.1 t.2.1 t.2.2 ht = p}` (Def 28.5.1)
+- `lemma two_le_ternar_char {R : Type u} (M : Ternar R) : (2 : Cardinal.{u}) ≤ M.char`
+- `theorem mem_charRange_spec {X : Type u} [Liner X] (hAff : IsAffine X)`
+  `{p : Cardinal.{u}} (hp : p ∈ charRange hAff) :`
+  `p = affineLineOrder X hAff ∨ p ^ 2 = affineLineOrder X hAff ∨`
+  `((6 : Cardinal.{u}) ≤ p ^ 2 + p ∧ p ^ 2 + p ≤ affineLineOrder X hAff)` (Cor 28.5.2)
+- `theorem exists_booleanParallelogram_iff_two_mem_charRange {X : Type u} [Liner X]`
+  `(hPf : IsPlayfair X) :`
+  `(∃ a b c d : X, IsBooleanParallelogram a b c d) ↔`
+  `(2 : Cardinal.{u}) ∈`
+    `charRange (isAffine_of_isKParallel_one (isPlayfair_iff_isKParallel_one.mp hPf))` (Cor 28.5.5)
+- `theorem isBoolean_iff_charRange_eq_singleton_two {X : Type u} [Liner X]`
+  `(hPf : IsPlayfair X) (htri : ∃ u o w : X, IsTriangle u o w) :`
+  `IsBoolean X ↔`
+  `charRange (isAffine_of_isKParallel_one (isPlayfair_iff_isKParallel_one.mp hPf)) = {2}`
+  (Cor 28.5.6)
+- `def IsUnicharacteristic {X : Type u} [Liner X] (hAff : IsAffine X) : Prop :=`
+  `∃ p : Cardinal.{u}, charRange hAff = {p}` (Def 28.5.8)
+- `theorem IsPlayfairTriangle.minSubplane_eq_of_rank_inter_gt_two {X : Type u} [Liner X]`
+  `(hPf : IsPlayfair X) {p : ℕ}`
+  `(huni : charRange (isAffine_of_isKParallel_one`
+    `(isPlayfair_iff_isKParallel_one.mp hPf)) = {(p : Cardinal.{u})})`
+  `{a b c u o w : X} (h₁ : IsPlayfairTriangle a b c) (h₂ : IsPlayfairTriangle u o w)`
+  `(hrk : (2 : Cardinal.{u}) < rank (h₁.minSubplane ∩ h₂.minSubplane)) :`
+  `h₁.minSubplane = h₂.minSubplane` (Claim 28.5.10)
+- `theorem IsUnicharacteristic.char_dvd_order_and_sub_one_dvd {X : Type u} [Liner X]`
+  `(hAff : IsAffine X) {n p : ℕ} (hord : affineLineOrder X hAff = (n : Cardinal.{u}))`
+  `(huni : charRange hAff = {(p : Cardinal.{u})}) : p ∣ n ∧ (p - 1) ∣ (n - 1)` (Prop 28.5.9)
+- `def IsMinimalAffineLiner {X : Type u} [Liner X] (hAff : IsAffine X) : Prop :=`
+  `∃ u o w : X, ∃ ht : IsTriangle u o w, IsMinimalTriangle hAff u o w ht` (Def 28.5.13)
+- `theorem isMinimalAffineLiner_iff_order_mem_charRange {X : Type u} [Liner X] [Finite X]`
+  `(hAff : IsAffine X) :`
+  `IsMinimalAffineLiner hAff ↔ affineLineOrder X hAff ∈ charRange hAff` (Rem 28.5.14)
+- `def IsPrimeAffineLiner {X : Type u} [Liner X] (hAff : IsAffine X) : Prop :=`
+  `∃ q : ℕ, Nat.Prime q ∧ affineLineOrder X hAff = (q : Cardinal.{u})` (§28.5)
+- `theorem IsUnicharacteristic.isMinimal_of_isPrime {X : Type u} [Liner X]`
+  `(hPf : IsPlayfair X)`
+  `(huni : IsUnicharacteristic`
+    `(isAffine_of_isKParallel_one (isPlayfair_iff_isKParallel_one.mp hPf)))`
+  `(hprime : IsPrimeAffineLiner`
+    `(isAffine_of_isKParallel_one (isPlayfair_iff_isKParallel_one.mp hPf))) :`
+  `let hAff := isAffine_of_isKParallel_one (isPlayfair_iff_isKParallel_one.mp hPf)`
+  `IsMinimalAffineLiner hAff ∧`
+    `∀ u o w : X, ∀ ht : IsTriangle u o w, IsMinimalTriangle hAff u o w ht` (Cor 28.5.16)
 -/

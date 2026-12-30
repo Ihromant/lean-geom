@@ -7,3 +7,4 @@ import LeanGeom.Examples.Completion
 import LeanGeom.Examples.Automorphisms
 import LeanGeom.Examples.Isomorphisms
 import LeanGeom.Examples.Pappian
+import LeanGeom.Examples.Ternar
