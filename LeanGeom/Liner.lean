@@ -25,6 +25,7 @@ import LeanGeom.Liner.ProjectiveAutomorphisms
 import LeanGeom.Liner.BruckRyser
 import LeanGeom.Liner.Ternar
 import LeanGeom.Liner.Loops
+import LeanGeom.Liner.AlternativeRings
 
 
 /-!
