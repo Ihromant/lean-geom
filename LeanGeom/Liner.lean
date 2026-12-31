@@ -26,6 +26,7 @@ import LeanGeom.Liner.BruckRyser
 import LeanGeom.Liner.Ternar
 import LeanGeom.Liner.Loops
 import LeanGeom.Liner.AlternativeRings
+import LeanGeom.Liner.InvolutiveRings
 
 
 /-!
