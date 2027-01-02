@@ -33,6 +33,7 @@ import LeanGeom.Liner.ProjectivePlanes
 import LeanGeom.Liner.ProjectiveClassifications
 import LeanGeom.Liner.TernarGeom
 import LeanGeom.Liner.PlusAffine
+import LeanGeom.Liner.PulsAffine
 
 
 /-!
