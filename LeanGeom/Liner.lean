@@ -31,6 +31,7 @@ import LeanGeom.Liner.BasedPlanes
 import LeanGeom.Liner.AffineClassifications
 import LeanGeom.Liner.ProjectivePlanes
 import LeanGeom.Liner.ProjectiveClassifications
+import LeanGeom.Liner.TernarGeom
 
 
 /-!
